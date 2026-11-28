@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 📝 Documentation
 
+- **changelog:** update changelog entries (7d0fb2e)
 - **docs:** document the plan for multi-farmer support on a single device (36fb0fc)
 - **release:** write English release notes for the push and inbox release (0065408)
 - Play Store screenshot capture, upload and release notes guide (dfc3840)
