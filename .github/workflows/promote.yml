@@ -5,6 +5,10 @@ name: Promote to production
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: 'Release tag being promoted, for example 34.1.0'
+        required: true
+        type: string
       version_code:
         description: 'Version code of the beta release being promoted (shown in Play Console, App bundle explorer)'
         required: true
@@ -25,7 +29,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write # publish the GitHub Release once the build is on production
 
 jobs:
   promote:
@@ -66,3 +70,10 @@ jobs:
           API_URL: ${{ vars.AKILIMO_API_URL }}
           AKILIMO_API_KEY: ${{ secrets.AKILIMO_API_KEY }}
           VERSION_CODE: ${{ inputs.version_code }}
+
+      # The draft release (marked as a pre-release while on beta) becomes the published, latest release.
+      - name: Publish the GitHub Release
+        if: ${{ !inputs.dry_run }}
+        run: gh release edit "${{ inputs.version }}" --repo "${{ github.repository }}" --draft=false --prerelease=false --latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
