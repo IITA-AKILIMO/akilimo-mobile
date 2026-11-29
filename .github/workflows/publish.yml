@@ -135,6 +135,17 @@ jobs:
           operation: increment
           api-key: ${{ secrets.FUELROD_API_KEY }}
 
+      # Marks the draft release as "on beta, awaiting promotion". The beta-soak reminder looks for these, and
+      # promote.yml publishes the release once the build is on production.
+      - name: Mark release as on beta
+        if: >
+          !inputs.dry_run && (
+          steps.upload_beta.outcome == 'success' ||
+          steps.upload_beta_legacy.outcome == 'success')
+        run: gh release edit "${{ inputs.version }}" --repo "${{ github.repository }}" --prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Send success webhook
         if: >
           !inputs.dry_run && (
