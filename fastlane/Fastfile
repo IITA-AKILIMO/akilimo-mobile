@@ -68,12 +68,12 @@ platform :android do
     UI.success("Saved #{paths.size} screenshots to #{screenshot_dir}")
   end
 
-  desc "Correct the release notes of a published release: fastlane update_release_notes version_code:123 [track:production] [dry_run:true]"
+  desc "Correct the release notes of a published release: fastlane update_release_notes version_code:123 [track:beta|production] [dry_run:true]; both tracks by default"
   lane :update_release_notes do |options|
     version_code = options[:version_code]
     UI.user_error!("Pass the release's version code, for example version_code:123") if version_code.to_s.empty?
 
-    track = options[:track] || "production"
+    tracks = options[:track] ? [options[:track]] : %w[beta production]
     notes_dir = File.join(File.expand_path("..", Dir.pwd), "release", "distribution", "whatsnew")
     files = Dir.glob(File.join(notes_dir, "whatsnew-*"))
     UI.user_error!("No whatsnew-<locale> files in #{notes_dir}") if files.empty?
@@ -97,17 +97,19 @@ platform :android do
         next
       end
 
-      upload_to_play_store(
-        track: track,
-        version_code: version_code.to_i,
-        metadata_path: staging,
-        skip_upload_apk: true,
-        skip_upload_aab: true,
-        skip_upload_metadata: true,
-        skip_upload_images: true,
-        skip_upload_screenshots: true,
-        skip_upload_changelogs: false,
-      )
+      tracks.each do |track|
+        upload_to_play_store(
+          track: track,
+          version_code: version_code.to_i,
+          metadata_path: staging,
+          skip_upload_apk: true,
+          skip_upload_aab: true,
+          skip_upload_metadata: true,
+          skip_upload_images: true,
+          skip_upload_screenshots: true,
+          skip_upload_changelogs: false,
+        )
+      end
     end
   end
 
