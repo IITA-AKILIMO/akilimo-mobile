@@ -29,7 +29,7 @@ Capture Play Store screenshots on the connected device in one language: fastlane
 [bundle exec] fastlane android update_release_notes
 ```
 
-Correct the release notes of a published release: fastlane update_release_notes version_code:123 [track:production] [dry_run:true]
+Correct the release notes of a published release: fastlane update_release_notes version_code:123 [track:beta|production] [dry_run:true]; both tracks by default
 
 ### android upload_screenshots
 

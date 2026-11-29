@@ -8,12 +8,22 @@ on:
         required: true
         type: string
       track:
-        description: 'Play Store track'
+        description: 'Play Store track. Beta only: production is reached with the Promote to production workflow'
         required: true
         type: choice
+        default: beta
         options:
           - beta
-          - production
+      dry_run:
+        description: 'Beta only: check the upload with gpc-action without releasing anything'
+        required: false
+        type: boolean
+        default: false
+      legacy_uploader:
+        description: 'Beta only: use r0adkll/upload-google-play instead of gpc-action'
+        required: false
+        type: boolean
+        default: false
       telegram_message_id:
         description: 'Telegram message id'
         required: false
@@ -72,9 +82,36 @@ jobs:
           fi
           echo "AAB size: $(du -h release/akilimo-release.aab | cut -f1)"
 
-      - name: Upload Beta Release
-        if: inputs.track == 'beta'
+      # gpc-action reads notes as <dir>/<locale>.txt; the whatsnew-<locale> files stay as they are for the
+      # GitHub Release assets and fastlane, so copy them into that layout.
+      - name: Stage release notes for gpc-action
+        if: inputs.track == 'beta' && !inputs.legacy_uploader
+        run: |
+          mkdir -p release/notes
+          for f in release/distribution/whatsnew/whatsnew-*; do
+            cp "$f" "release/notes/${f##*/whatsnew-}.txt"
+          done
+          ls release/notes
+
+      # Pinned to the v1.1.8 tag; the action runs the gpc CLI, pinned to gpc-version below.
+      - name: Upload Beta Release (gpc-action)
+        if: inputs.track == 'beta' && !inputs.legacy_uploader
         id: upload_beta
+        uses: yasserstudio/gpc-action@v1.1.8
+        with:
+          service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          package-name: ${{ vars.APP_PACKAGE }}
+          release-files: release/akilimo-release.aab
+          track: beta
+          status: completed
+          release-notes-dir: release/notes
+          dry-run: ${{ inputs.dry_run }}
+          gpc-version: 1.2.0
+
+      # Fallback while gpc-action is trialled: tick "legacy_uploader" when dispatching.
+      - name: Upload Beta Release (legacy)
+        if: inputs.track == 'beta' && inputs.legacy_uploader
+        id: upload_beta_legacy
         uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
@@ -84,59 +121,36 @@ jobs:
           status: completed
           whatsNewDirectory: release/distribution/whatsnew
 
-      - name: Upload Production Release
-        if: inputs.track == 'production'
-        id: upload_prod
-        uses: r0adkll/upload-google-play@v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
-          packageName: ${{ vars.APP_PACKAGE }}
-          releaseFiles: release/akilimo-release.aab
-          tracks: production
-          status: completed
-          whatsNewDirectory: release/distribution/whatsnew
-
-      # Tell the API which version is now live so installed apps are offered the update (GET /v1/app/version).
-      # Only `latest` is raised: forcing an update (`min_supported`) stays a deliberate admin call. Must run before the
-      # build number is bumped below: until then the counter still holds the code this build was made with.
-      # Never fails the publish: the upload already succeeded, and the value can be set by hand (see docs).
-      - name: Raise latest version in the AKILIMO API
-        if: >
-          steps.upload_beta.outcome == 'success' ||
-          steps.upload_prod.outcome == 'success'
-        continue-on-error: true
-        run: |
-          VERSION_CODE=$(curl -fsS https://munywele.co.ke/app-releases/akilimo)
-          if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
-            echo "::warning::No numeric version code; latest not updated"
-            exit 1
-          fi
-          curl -fsS -X PUT "${API_URL:-https://api.akilimo.org}/api/v1/admin/app/version" \
-            -H "X-Api-Key: ${AKILIMO_ADMIN_API_KEY}" \
-            -H "Accept: application/json" \
-            -H "Content-Type: application/json" \
-            -d "{\"platform\":\"android\",\"latest\":${VERSION_CODE}}"
-          echo "latest version code set to ${VERSION_CODE}"
-        env:
-          API_URL: ${{ vars.AKILIMO_API_URL }}
-          AKILIMO_ADMIN_API_KEY: ${{ secrets.AKILIMO_ADMIN_API_KEY }}
-
+      # Moves the counter to the next code. Needs FUELROD_API_KEY (ci-release ability); a rejected key fails the
+      # step instead of silently skipping the bump.
       - name: Update build number
         if: >
+          !inputs.dry_run && (
           steps.upload_beta.outcome == 'success' ||
-          steps.upload_prod.outcome == 'success'
-        # The endpoint now requires an API key (fuelrod-admin SEC-017): add it as the repository secret
-        # FUELROD_API_KEY. -f makes a rejected key fail the step instead of silently skipping the bump.
-        run: |
-          curl -fsS -X POST https://munywele.co.ke/app-releases/akilimo/update \
-            -H "X-Api-Key: ${FUELROD_API_KEY}"
+          steps.upload_beta_legacy.outcome == 'success')
+        uses: masgeek/build-number-action@2.0.0
+        with:
+          base-url: ${{ vars.BUILD_NUMBER_URL }}
+          app: akilimo
+          operation: increment
+          api-key: ${{ secrets.FUELROD_API_KEY }}
+
+      # Marks the draft release as "on beta, awaiting promotion". The beta-soak reminder looks for these, and
+      # promote.yml publishes the release once the build is on production.
+      - name: Mark release as on beta
+        if: >
+          !inputs.dry_run && (
+          steps.upload_beta.outcome == 'success' ||
+          steps.upload_beta_legacy.outcome == 'success')
+        run: gh release edit "${{ inputs.version }}" --repo "${{ github.repository }}" --prerelease
         env:
-          FUELROD_API_KEY: ${{ secrets.FUELROD_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Send success webhook
         if: >
+          !inputs.dry_run && (
           steps.upload_beta.outcome == 'success' ||
-          steps.upload_prod.outcome == 'success'
+          steps.upload_beta_legacy.outcome == 'success')
         uses: distributhor/workflow-webhook@v3.0.8
         with:
           webhook_url: ${{ vars.WEBHOOK_URL }}
@@ -173,8 +187,13 @@ jobs:
               "run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             }
 
+      # Only when nothing reached Play. Once an upload succeeded, a later failure (counter bump, webhook) must
+      # keep the release and tag: they hold the signed AAB that is now live, and are needed to re-run the rest.
       - name: Cleanup draft release on failure
-        if: failure()
+        if: >
+          failure() &&
+          steps.upload_beta.outcome != 'success' &&
+          steps.upload_beta_legacy.outcome != 'success'
         run: |
           gh release delete "${{ inputs.version }}" \
             --repo "${{ github.repository }}" \
