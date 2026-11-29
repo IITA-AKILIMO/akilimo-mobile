@@ -57,12 +57,12 @@ jobs:
         if: ${{ !inputs.dry_run }}
         run: |
           curl -fsS -X PUT "${API_URL:-https://api.akilimo.org}/api/v1/admin/app/version" \
-            -H "X-Api-Key: ${AKILIMO_ADMIN_API_KEY}" \
+            -H "X-Api-Key: ${AKILIMO_API_KEY}" \
             -H "Accept: application/json" \
             -H "Content-Type: application/json" \
             -d "{\"platform\":\"android\",\"latest\":${VERSION_CODE}}"
           echo "latest version code set to ${VERSION_CODE}"
         env:
           API_URL: ${{ vars.AKILIMO_API_URL }}
-          AKILIMO_ADMIN_API_KEY: ${{ secrets.AKILIMO_ADMIN_API_KEY }}
+          AKILIMO_API_KEY: ${{ secrets.AKILIMO_API_KEY }}
           VERSION_CODE: ${{ inputs.version_code }}
