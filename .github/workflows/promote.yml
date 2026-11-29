@@ -1,0 +1,68 @@
+name: Promote to production
+
+# Moves the release that is live on the beta track to production, as a staged rollout. It never uploads a
+# bundle: farmers get the exact build the beta testers ran. Run it by hand after the beta has soaked.
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Version code of the beta release being promoted (shown in Play Console, App bundle explorer)'
+        required: true
+        type: string
+      rollout:
+        description: 'Staged rollout percentage for production (1-100)'
+        required: true
+        type: string
+        default: '10'
+      dry_run:
+        description: 'Check the promotion with gpc without changing production'
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: promote-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    name: Promote beta to production
+    runs-on: ubuntu-24.04
+    # Add required reviewers to the "production" environment (Settings > Environments) to gate this job.
+    environment: production
+    steps:
+      - name: Check the inputs
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          ROLLOUT: ${{ inputs.rollout }}
+        run: |
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || { echo "::error::version_code must be a whole number"; exit 1; }
+          [[ "$ROLLOUT" =~ ^[0-9]+$ ]] && [ "$ROLLOUT" -ge 1 ] && [ "$ROLLOUT" -le 100 ] || { echo "::error::rollout must be 1-100"; exit 1; }
+
+      - name: Promote beta to production
+        id: promote
+        uses: yasserstudio/gpc-action@v1.1.8
+        with:
+          service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          package-name: ${{ vars.APP_PACKAGE }}
+          args: releases promote --from beta --to production --rollout ${{ inputs.rollout }}${{ inputs.dry_run && ' --dry-run' || '' }}
+          gpc-version: 1.2.0
+
+      # Installed apps are told to update only now that the build is on production, not when it reached beta.
+      # Only `latest` is raised; forcing an update (`min_supported`) stays a deliberate admin call.
+      - name: Raise latest version in the AKILIMO API
+        if: ${{ !inputs.dry_run }}
+        run: |
+          curl -fsS -X PUT "${API_URL:-https://api.akilimo.org}/api/v1/admin/app/version" \
+            -H "X-Api-Key: ${AKILIMO_ADMIN_API_KEY}" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            -d "{\"platform\":\"android\",\"latest\":${VERSION_CODE}}"
+          echo "latest version code set to ${VERSION_CODE}"
+        env:
+          API_URL: ${{ vars.AKILIMO_API_URL }}
+          AKILIMO_ADMIN_API_KEY: ${{ secrets.AKILIMO_ADMIN_API_KEY }}
+          VERSION_CODE: ${{ inputs.version_code }}
