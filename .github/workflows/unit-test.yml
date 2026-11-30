@@ -79,7 +79,7 @@ jobs:
 
       - name: Summarise the test results
         if: always()
-        uses: test-summary/action@v2.4
+        uses: test-summary/action@v2.6
         with:
           paths: app/build/test-results/testDebugUnitTest/*.xml
 
