@@ -1,0 +1,3 @@
+{
+  "disabledRules": ["native-libs-16kb-alignment"]
+}

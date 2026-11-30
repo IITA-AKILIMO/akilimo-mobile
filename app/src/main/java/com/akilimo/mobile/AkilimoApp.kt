@@ -1,14 +1,13 @@
 package com.akilimo.mobile
 
 import android.annotation.SuppressLint
+import android.app.Application
 import android.content.Context
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import com.akilimo.mobile.data.toNightMode
 import androidx.core.os.LocaleListCompat
 import com.akilimo.mobile.data.AppLanguage
-import androidx.multidex.MultiDex
-import androidx.multidex.MultiDexApplication
 import androidx.work.Configuration
 import androidx.work.workDataOf
 import com.akilimo.mobile.network.NetworkMonitor
@@ -41,7 +40,7 @@ import javax.inject.Inject
 
 @HiltAndroidApp
 @SuppressLint("LogNotTimber")
-class AkilimoApp : MultiDexApplication(), Configuration.Provider {
+class AkilimoApp : Application(), Configuration.Provider {
 
     @Inject lateinit var appSettings: AppSettingsDataStore
 
@@ -64,11 +63,6 @@ class AkilimoApp : MultiDexApplication(), Configuration.Provider {
         private lateinit var analytics: FirebaseAnalytics
         val instance: AkilimoApp
             get() = _instance
-    }
-
-    override fun attachBaseContext(base: Context?) {
-        super.attachBaseContext(base)
-        MultiDex.install(this)
     }
 
     override fun onCreate() {

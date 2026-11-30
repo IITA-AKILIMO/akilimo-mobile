@@ -50,29 +50,26 @@ jobs:
       - name: Display current branch name
         run: echo ${BRANCH_NAME}
 
-      # Determine release track from tag
+      # Every release goes to the beta track first; production is reached by promoting that same build,
+      # never by uploading a new one. The tag name no longer picks the track.
       - name: Determine release track
         id: track
-        run: |
-          TAG="${{ github.ref_name }}"
-          if [[ "$TAG" == *"beta"* ]]; then
-            echo "track=beta" >> $GITHUB_OUTPUT
-          elif [[ "$TAG" == *"alpha"* ]] || [[ "$TAG" == *"rc"* ]]; then
-            echo "track=beta" >> $GITHUB_OUTPUT
-          else
-            echo "track=production" >> $GITHUB_OUTPUT
-          fi
+        run: echo "track=beta" >> $GITHUB_OUTPUT
 
-      # FETCH VERSION_CODE
+      # The server holds the NEXT version code; publish.yml bumps it after a successful upload. A failed read
+      # fails the build: the old run_number fallback was far below the live codes, so Play would have rejected it.
+      - name: Read build number
+        id: build_number
+        uses: masgeek/build-number-action@2.0.0
+        with:
+          base-url: ${{ vars.BUILD_NUMBER_URL }}
+          app: akilimo
+          operation: get
+
       - name: Get build version
         id: get_version
         run: |
-          # -f makes HTTP errors fail so the fallback fires; reject non-numeric bodies too
-          VERSION_CODE=$(curl -fsS https://munywele.co.ke/app-releases/akilimo || true)
-          if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
-            echo "::warning::Version endpoint returned no numeric code; falling back to run_number"
-            VERSION_CODE=${{ github.run_number }}
-          fi
+          VERSION_CODE=${{ steps.build_number.outputs.build-number }}
           echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
           echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
           echo "RELEASE_VERSION=${{ github.ref_name }}" >> $GITHUB_ENV
@@ -97,6 +94,12 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Generate android AAB and APK
+        # GlitchTip (Sentry API): the Gradle plugin uploads the R8 mapping and native symbols when the token is set
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
         run: |
           echo "Building APK and AAB from source..."
           echo "Using VERSION_CODE: $VERSION_CODE"

@@ -1,0 +1,47 @@
+name: Beta soak reminder
+
+# Tells the team when a build has been on the beta track for 7 days, so someone can check GlitchTip and Play
+# vitals and run "Promote to production". It only sends a reminder; it never promotes anything.
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write # draft releases are only listed for tokens with write access
+
+jobs:
+  remind:
+    name: Remind about builds that finished their beta soak
+    runs-on: ubuntu-24.04
+    steps:
+      # publish.yml marks a draft release as a pre-release once it is on beta; promote.yml publishes it.
+      # So a draft pre-release is a build still waiting for promotion.
+      - name: Find builds that reached 7 days on beta
+        id: soaked
+        run: |
+          TAGS=$(gh release list --repo "${{ github.repository }}" --limit 30 \
+            --json tagName,isDraft,isPrerelease,createdAt \
+            --jq '[.[] | select(.isDraft and .isPrerelease)
+                   | select((now - (.createdAt | fromdateiso8601)) / 86400 | floor == 7)
+                   | .tagName] | join(", ")')
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+          echo "Builds at 7 days on beta: ${TAGS:-none}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Send reminder
+        if: steps.soaked.outputs.tags != ''
+        uses: distributhor/workflow-webhook@v3.0.8
+        with:
+          webhook_url: ${{ vars.WEBHOOK_URL }}
+          webhook_secret: ${{ secrets.WEBHOOK_SECRET }}
+          data: >
+            {
+              "event": "playstore_promote_reminder",
+              "message": "Beta soak complete (7 days). Check GlitchTip and Play vitals, then run Promote to production.",
+              "tags": "${{ steps.soaked.outputs.tags }}",
+              "chat_id": "${{ vars.TELEGRAM_CHAT_ID }}",
+              "repo": "${{ github.repository }}",
+              "promote_url": "${{ github.server_url }}/${{ github.repository }}/actions/workflows/promote.yml"
+            }
