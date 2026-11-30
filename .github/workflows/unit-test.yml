@@ -4,6 +4,9 @@ name: CI Checks
 # app/src, so they are listed too: a schema-only change must still run the schema drift check.
 on:
   push:
+    # A release tag points at a commit that already passed these checks on its branch, so tags do not run them again
+    tags-ignore:
+      - '**'
     paths:
       - 'app/src/**'
       - 'app/schemas/**'
