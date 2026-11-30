@@ -31,17 +31,21 @@ concurrency:
 permissions:
   contents: read
 
+# All environment values for this workflow live here.
+env:
+  # How long the test, lint and detekt reports are kept. Set a repository variable called ARTIFACT_RETENTION_DAYS to change it
+  # without editing this file.
+  ARTIFACT_RETENTION_DAYS: ${{ vars.ARTIFACT_RETENTION_DAYS || 3 }}
+  # Only what the build needs to download the Mapbox SDK. The other keys (the AKILIMO API key, map, weather and geocoding
+  # tokens) are not needed by unit tests, lint or detekt: the build falls back to empty values, and pull-request code
+  # must not be able to read the real ones.
+  MAPBOX_DOWNLOADS_TOKEN: ${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
+
 jobs:
   checks:
     runs-on: ubuntu-24.04
     name: Unit tests, Lint & Detekt
     timeout-minutes: 30
-
-    # Only what the build needs to download the Mapbox SDK. The other keys (the AKILIMO API key, map, weather and geocoding
-    # tokens) are not needed by unit tests, lint or detekt: the build falls back to empty values, and pull-request code
-    # must not be able to read the real ones.
-    env:
-      MAPBOX_DOWNLOADS_TOKEN: ${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
 
     steps:
       - uses: actions/checkout@v7
@@ -89,7 +93,7 @@ jobs:
         with:
           name: unit-test-results
           path: app/build/reports/tests/testDebugUnitTest/
-          retention-days: 7
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
       - name: Upload lint report
         if: always()
@@ -97,7 +101,7 @@ jobs:
         with:
           name: lint-results
           path: app/build/reports/lint-results-debug.xml
-          retention-days: 7
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
       - name: Upload detekt report
         if: always()
@@ -105,4 +109,4 @@ jobs:
         with:
           name: detekt-results
           path: app/build/reports/detekt/
-          retention-days: 7
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
