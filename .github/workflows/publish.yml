@@ -48,39 +48,32 @@ jobs:
       RELEASE_VERSION: ${{ inputs.version }}
 
     steps:
-      - name: Download release assets from GitHub Release
-        run: |
-          mkdir -p release/distribution/whatsnew
-          # Download the AAB from the draft release
-          gh release download "${{ inputs.version }}" \
-            --repo "${{ github.repository }}" \
-            --pattern "*.aab" \
-            --dir release \
-            --clobber
-          # Also download the APK
-          gh release download "${{ inputs.version }}" \
-            --repo "${{ github.repository }}" \
-            --pattern "*.apk" \
-            --dir release \
-            --clobber || true
-          # Download whatsnew files
-          gh release download "${{ inputs.version }}" \
-            --repo "${{ github.repository }}" \
-            --pattern "whatsnew-*" \
-            --dir release/distribution/whatsnew \
-            --clobber || true
-          ls -la release/
-          ls -la release/distribution/whatsnew/ || true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download the signed bundle and APK
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: ${{ github.repository }}
+          tag: ${{ inputs.version }}
+          preRelease: true
+          fileName: |
+            *.aab
+            *.apk
+          out-file-path: release
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify AAB exists
-        run: |
-          if [ ! -f "release/akilimo-release.aab" ]; then
-            echo "AAB not found in release!"
-            exit 1
-          fi
-          echo "AAB size: $(du -h release/akilimo-release.aab | cut -f1)"
+      - name: Download the release notes
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: ${{ github.repository }}
+          tag: ${{ inputs.version }}
+          fileName: whatsnew-*
+          out-file-path: release/distribution/whatsnew
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the bundle was downloaded
+        uses: andstor/file-existence-action@v3.1.0
+        with:
+          files: release/akilimo-release.aab
+          fail: true
 
       # gpc-action reads notes as <dir>/<locale>.txt; the whatsnew-<locale> files stay as they are for the
       # GitHub Release assets and fastlane, so copy them into that layout.
@@ -136,16 +129,21 @@ jobs:
           operation: increment
           api-key: ${{ secrets.FUELROD_API_KEY }}
 
-      # Marks the draft release as "on beta, awaiting promotion". The beta-soak reminder looks for these, and
-      # promote.yml publishes the release once the build is on production.
+      # Publishes the release as a pre-release (never "Latest") once the build is on beta. The beta-soak reminder
+      # looks for these, and promote.yml turns it into the final release once the build is on production.
       - name: Mark release as on beta
         if: >
           !inputs.dry_run && (
           steps.upload_beta.outcome == 'success' ||
           steps.upload_beta_legacy.outcome == 'success')
-        run: gh release edit "${{ inputs.version }}" --repo "${{ github.repository }}" --prerelease
+        uses: softprops/action-gh-release@v3.0.4
+        with:
+          tag_name: ${{ inputs.version }}
+          draft: false
+          prerelease: true
+          make_latest: false
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Send success webhook
         if: >
@@ -195,10 +193,8 @@ jobs:
           failure() && !inputs.dry_run &&
           steps.upload_beta.outcome != 'success' &&
           steps.upload_beta_legacy.outcome != 'success'
-        run: |
-          gh release delete "${{ inputs.version }}" \
-            --repo "${{ github.repository }}" \
-            --yes \
-            --cleanup-tag || true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: dev-drprasad/delete-tag-and-release@v1.1
+        with:
+          tag_name: ${{ inputs.version }}
+          delete_release: true
+          github_token: ${{ secrets.GITHUB_TOKEN }}
