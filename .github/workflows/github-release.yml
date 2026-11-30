@@ -17,7 +17,7 @@ concurrency:
 
 # Stages, each its own job; a later stage reads what an earlier one hands over through `needs.<job>.outputs`:
 #   wait_for_ci -> tag
-# The GitHub Release itself is not created here: build-apk.yml creates it as a draft with the signed build attached, so a
+# The GitHub Release itself is not created here: build-apk.yml creates it as a published pre-release with the signed build attached, so a
 # tag never has two releases.
 jobs:
   # ------------------------------------------------------------------
@@ -154,7 +154,7 @@ jobs:
           gitmoji: true                # understand ✨ feat(x): … and 💥 breaking commits
           extended_release_rules: true # also: accessibility/removal → minor; security/refactor/build → patch
           fetch_all_tags: true
-          create_release: false        # build-apk.yml creates the one release for the tag (a draft holding the signed build)
+          create_release: false        # build-apk.yml creates the one release for the tag (a pre-release holding the signed build)
 
       - name: Verify tag was produced
         id: verify_tag

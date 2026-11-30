@@ -142,7 +142,7 @@ jobs:
           retention-days: 1
 
   # ------------------------------------------------------------------
-  # Stage 3, release: sign the build and attach it to a draft GitHub Release
+  # Stage 3, release: sign the build and attach it to a published pre-release
   # ------------------------------------------------------------------
   release:
     name: Sign and release
@@ -150,7 +150,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write # upload assets to the draft GitHub Release
+      contents: write # create the GitHub Release and upload assets
     steps:
       # The release notes (release/distribution/whatsnew) live in the repository
       - name: Checkout the code
@@ -199,15 +199,16 @@ jobs:
             cp "$file" "release/akilimo-release.aab"
           done
 
-      # Upload signed binaries to GitHub Release (draft) so publish.yml can download them
+      # Publish the release with the signed binaries attached, so publish.yml can download them. It is a pre-release, never
+      # "Latest", until promote.yml puts the build on production.
       - name: Upload release assets
         id: upload_assets
         uses: softprops/action-gh-release@v3.0.4
         with:
           tag_name: ${{ needs.version.outputs.version }}
           name: "Build ${{ needs.version.outputs.version }}"
-          draft: true
-          prerelease: true # stays a pre-release until promote.yml puts the build on production
+          draft: false
+          prerelease: true
           generate_release_notes: true # the only release for this tag; github-release.yml no longer creates one
           files: |
             release/akilimo-release.apk

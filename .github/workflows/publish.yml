@@ -38,7 +38,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write # read/delete the draft GitHub Release
+  contents: write # read/delete the GitHub Release
 
 env:
   RELEASE_VERSION: ${{ inputs.version }}
@@ -235,14 +235,14 @@ jobs:
   # Only when nothing reached Play (the fetch or upload stage failed). Once an upload succeeded, a later failure (counter
   # bump, webhook) must keep the release and tag: they hold the signed AAB that is now live, and are needed to re-run the rest.
   cleanup:
-    name: Remove the draft release
+    name: Remove the release
     needs: [fetch, upload]
     if: >
-      !inputs.dry_run && (needs.fetch.result == 'failure' || needs.upload.result == 'failure')
+      always() && !inputs.dry_run && (needs.fetch.result == 'failure' || needs.upload.result == 'failure')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Cleanup draft release on failure
+      - name: Cleanup release on failure
         id: cleanup_release
         run: gh release delete "${{ inputs.version }}" --repo "${{ github.repository }}" --yes --cleanup-tag || true
         env:
