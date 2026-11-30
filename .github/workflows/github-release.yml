@@ -15,8 +15,16 @@ concurrency:
   group: release-main
   cancel-in-progress: false
 
+# Stages, each its own job; a later stage reads what an earlier one hands over through `needs.<job>.outputs`:
+#   wait_for_ci -> tag -> release
 jobs:
-  release:
+  # ------------------------------------------------------------------
+  # Stage 1, wait_for_ci: tag only code whose CI checks passed
+  # ------------------------------------------------------------------
+  # Fails before anything is tagged or released when the check fails or never shows up. CI Checks runs on the push to main,
+  # which starts about when this run does, so it waits.
+  wait_for_ci:
+    name: Wait for the CI checks
     # Only release on: (a) an actual merge to main, or (b) a manual
     # dispatch that is explicitly run against main — dispatch from
     # any other ref would tag/release the wrong code.
@@ -24,12 +32,51 @@ jobs:
       (github.event_name == 'pull_request' && github.event.pull_request.merged == true) ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      # The commit that landed on main. github.sha on a `pull_request: closed` event is the PR's ephemeral test-merge
+      # commit, NOT the commit that landed, so the merge commit (or the branch itself for dispatch) is the one to release.
+      release_ref: ${{ steps.commit.outputs.ref }}
+    steps:
+      - name: Pick the commit to release
+        id: commit
+        env:
+          EVENT: ${{ github.event_name }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          DISPATCH_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "ref=$MERGE_SHA" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$DISPATCH_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Wait for the CI checks on that commit
+        id: wait_for_checks
+        uses: lewagon/wait-on-check-action@v1.9.1
+        with:
+          ref: ${{ steps.commit.outputs.ref }}
+          check-name: "Unit tests, Lint & Detekt"
+          repo-token: ${{ github.token }}
+          wait-interval: 30
+
+  # ------------------------------------------------------------------
+  # Stage 2, tag: work out the next version and create the tag
+  # ------------------------------------------------------------------
+  tag:
     name: Create release tag
+    needs: wait_for_ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: read
-      checks: read
-
+    outputs:
+      new_tag: ${{ steps.tag_version.outputs.new_tag }}
+      changelog: ${{ steps.tag_version.outputs.changelog }}
     steps:
       # Tag only code whose CI checks passed. CI Checks runs on the push to main, which starts about when this run does, so wait
       # for it. No check run for the commit, or one that did not succeed, stops the release: nothing is tagged.
@@ -69,21 +116,16 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: Checkout main
+        id: checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
           token: ${{ steps.app-token.outputs.token }}
-          # github.sha on a `pull_request: closed` event is the PR's
-          # ephemeral test-merge commit, NOT the commit that landed
-          # on main. merge_commit_sha (or the branch itself for
-          # dispatch) is the actual commit to release.
-          ref: >-
-            ${{ github.event_name == 'pull_request'
-                && github.event.pull_request.merge_commit_sha
-                || 'main' }}
+          ref: ${{ needs.wait_for_ci.outputs.release_ref }}
 
       - name: Generate changelog
+        id: changelog
         uses: orhun/git-cliff-action@v4.9.1
         with:
           config: cliff.toml
@@ -113,21 +155,40 @@ jobs:
           fetch_all_tags: true
           create_release: true         # GitHub Release with the changelog as its body
 
-
       - name: Verify tag was produced
+        id: verify_tag
+        env:
+          NEW_TAG: ${{ steps.tag_version.outputs.new_tag }}
         run: |
-          if [ -z "${{ steps.tag_version.outputs.new_tag }}" ]; then
+          if [ -z "$NEW_TAG" ]; then
             echo "::error::tag_version produced no new_tag — refusing to create a release."
             exit 1
           fi
-          echo "New tag: ${{ steps.tag_version.outputs.new_tag }}"
+          echo "New tag: $NEW_TAG"
+
+  # ------------------------------------------------------------------
+  # Stage 3, release: publish the GitHub Release for the new tag
+  # ------------------------------------------------------------------
+  release:
+    name: Create GitHub Release
+    needs: tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: Create GitHub Release
+        id: create_release
         uses: ncipollo/release-action@v1.21.0
         with:
           token: ${{ steps.app-token.outputs.token }}
-          tag: ${{ steps.tag_version.outputs.new_tag }}
-          name: Version ${{ steps.tag_version.outputs.new_tag }}
-          body: ${{ steps.tag_version.outputs.changelog }}
+          tag: ${{ needs.tag.outputs.new_tag }}
+          name: Version ${{ needs.tag.outputs.new_tag }}
+          body: ${{ needs.tag.outputs.changelog }}
           prerelease: true
           allowUpdates: true

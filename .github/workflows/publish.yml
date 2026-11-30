@@ -40,15 +40,22 @@ concurrency:
 permissions:
   contents: write # read/delete the draft GitHub Release
 
-jobs:
-  publish_to_playstore:
-    name: Publish to Google PlayStore
-    runs-on: ubuntu-24.04
-    env:
-      RELEASE_VERSION: ${{ inputs.version }}
+env:
+  RELEASE_VERSION: ${{ inputs.version }}
 
+# Stages, each its own job; a later stage reads what an earlier one hands over (artifacts and `needs.<job>.outputs`):
+#   fetch -> upload -> finalize, with notify_failure and cleanup after a failure
+jobs:
+  # ------------------------------------------------------------------
+  # Stage 1, fetch: get the signed build and notes from the GitHub Release
+  # ------------------------------------------------------------------
+  fetch:
+    name: Fetch the release files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Download the signed bundle and APK
+        id: download_build
         uses: robinraju/release-downloader@v1.13
         with:
           repository: ${{ github.repository }}
@@ -61,6 +68,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download the release notes
+        id: download_notes
         uses: robinraju/release-downloader@v1.13
         with:
           repository: ${{ github.repository }}
@@ -70,6 +78,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check the bundle was downloaded
+        id: check_bundle
         uses: andstor/file-existence-action@v3.1.0
         with:
           files: release/akilimo-release.aab
@@ -78,13 +87,39 @@ jobs:
       # gpc-action reads notes as <dir>/<locale>.txt; the whatsnew-<locale> files stay as they are for the
       # GitHub Release assets and fastlane, so copy them into that layout.
       - name: Stage release notes for gpc-action
-        if: inputs.track == 'beta' && !inputs.legacy_uploader
+        id: stage_notes
         run: |
           mkdir -p release/notes
           for f in release/distribution/whatsnew/whatsnew-*; do
             cp "$f" "release/notes/${f##*/whatsnew-}.txt"
           done
           ls release/notes
+
+      - name: Hand the files to the upload stage
+        id: hand_over
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: release/
+          retention-days: 1
+
+  # ------------------------------------------------------------------
+  # Stage 2, upload: put the bundle on the beta track
+  # ------------------------------------------------------------------
+  upload:
+    name: Upload to Google Play
+    needs: fetch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      uploaded: ${{ steps.upload_beta.outcome == 'success' || steps.upload_beta_legacy.outcome == 'success' }}
+    steps:
+      - name: Get the files from the fetch stage
+        id: get_files
+        uses: actions/download-artifact@v8
+        with:
+          name: release-files
+          path: release
 
       # Pinned to the v1.1.8 tag; the action runs the gpc CLI, pinned to gpc-version below.
       - name: Upload Beta Release (gpc-action)
@@ -115,13 +150,20 @@ jobs:
           status: completed
           whatsNewDirectory: release/distribution/whatsnew
 
+  # ------------------------------------------------------------------
+  # Stage 3, finalize: runs only after a real upload reached Play
+  # ------------------------------------------------------------------
+  finalize:
+    name: Finalize the release
+    needs: upload
+    if: needs.upload.outputs.uploaded == 'true' && !inputs.dry_run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
       # Moves the counter to the next code. Needs FUELROD_API_KEY (ci-release ability); a rejected key fails the
       # step instead of silently skipping the bump.
       - name: Update build number
-        if: >
-          !inputs.dry_run && (
-          steps.upload_beta.outcome == 'success' ||
-          steps.upload_beta_legacy.outcome == 'success')
+        id: build_number
         uses: masgeek/build-number-action@2.0.0
         with:
           base-url: ${{ vars.BUILD_NUMBER_URL }}
@@ -132,10 +174,7 @@ jobs:
       # Publishes the release as a pre-release (never "Latest") once the build is on beta. The beta-soak reminder
       # looks for these, and promote.yml turns it into the final release once the build is on production.
       - name: Mark release as on beta
-        if: >
-          !inputs.dry_run && (
-          steps.upload_beta.outcome == 'success' ||
-          steps.upload_beta_legacy.outcome == 'success')
+        id: mark_beta
         uses: softprops/action-gh-release@v3.0.4
         with:
           tag_name: ${{ inputs.version }}
@@ -146,10 +185,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Send success webhook
-        if: >
-          !inputs.dry_run && (
-          steps.upload_beta.outcome == 'success' ||
-          steps.upload_beta_legacy.outcome == 'success')
+        id: success_webhook
         uses: distributhor/workflow-webhook@v3.0.8
         with:
           webhook_url: ${{ vars.WEBHOOK_URL }}
@@ -168,8 +204,18 @@ jobs:
               "run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             }
 
+  # ------------------------------------------------------------------
+  # After a failure: tell the team, and remove the release if nothing reached Play
+  # ------------------------------------------------------------------
+  notify_failure:
+    name: Send failure notification
+    needs: [fetch, upload, finalize]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
       - name: Send failure notification
-        if: failure()
+        id: failure_webhook
         uses: distributhor/workflow-webhook@v3.0.8
         with:
           webhook_url: ${{ vars.WEBHOOK_URL }}
@@ -186,15 +232,18 @@ jobs:
               "run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             }
 
-      # Only when nothing reached Play. Once an upload succeeded, a later failure (counter bump, webhook) must
-      # keep the release and tag: they hold the signed AAB that is now live, and are needed to re-run the rest.
+  # Only when nothing reached Play (the fetch or upload stage failed). Once an upload succeeded, a later failure (counter
+  # bump, webhook) must keep the release and tag: they hold the signed AAB that is now live, and are needed to re-run the rest.
+  cleanup:
+    name: Remove the draft release
+    needs: [fetch, upload]
+    if: >
+      !inputs.dry_run && (needs.fetch.result == 'failure' || needs.upload.result == 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
       - name: Cleanup draft release on failure
-        if: >
-          failure() && !inputs.dry_run &&
-          steps.upload_beta.outcome != 'success' &&
-          steps.upload_beta_legacy.outcome != 'success'
-        uses: dev-drprasad/delete-tag-and-release@v1.1
-        with:
-          tag_name: ${{ inputs.version }}
-          delete_release: true
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+        id: cleanup_release
+        run: gh release delete "${{ inputs.version }}" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
