@@ -25,6 +25,8 @@ data class CassavaYield(
 
     @ColumnInfo(name = "yield_amount")
     val yieldAmount: Double = 0.0,
+    // Legacy: older builds saved an R.drawable ID here. IDs change on every build, so it must never be
+    // used to load a drawable (that crashed with Resources.NotFoundException); the screen maps sortOrder instead.
     @ColumnInfo(name = "image_res")
     var imageRes: Int,
     @ColumnInfo(name = "yield_label")

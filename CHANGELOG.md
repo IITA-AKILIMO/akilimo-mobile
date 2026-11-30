@@ -7,46 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### ⚠️ BREAKING CHANGES
-
-- **publish:** authenticate the build-number bump with an API key — the publish workflow needs the FUELROD_API_KEY repository
-
-### ✨ Features
-
-- **fertilizer:** show whether the prices are subsidised in the price sheet (9d75ace)
-- **inbox:** pull to refresh with a spinner, a failure note and a 15 s timeout (90f851e)
-- **push:** open the inbox from notifications, refresh it, clean it on sign-out (c6a167c)
-- **push:** register the FCM token so messages reach one farmer or phone (b7473d6)
-- **update:** tell users an update is available and force it below the minimum (85ee767)
-- **advice:** show a specific message for known compute errors (d5380d6)
-- **inbox:** push notifications and a message inbox (8ec6643)
-- **advice:** add planting date and cultivar advice for Nigeria (c68f539)
-
-### ♻️ Refactoring
-
-- **notifications:** use suspendCancellableCoroutine for FCM topic tasks (135b235)
-
-### 📝 Documentation
-
-- **changelog:** update changelog entries (7d0fb2e)
-- **docs:** document the plan for multi-farmer support on a single device (36fb0fc)
-- **release:** write English release notes for the push and inbox release (0065408)
-- Play Store screenshot capture, upload and release notes guide (dfc3840)
-
-### 🛠️ Build
-
-- **gradle:** add Google Maven Central mirror to plugin management (472f04f)
-- **deps:** bump gradle/actions from 4 to 6 (753f3ba)
-- **deps:** bump actions/create-github-app-token from 3.3.0 to 3.4.0 (305190e)
-- **deps:** bump actions/setup-java from 4 to 6 (9aa6f42)
-- **deps:** bump actions/upload-artifact from 4 to 7 (24d0bcd)
-- **deps:** bump actions/checkout from 4 to 7 (5ce37ce)
-- **test:** add screengrab and start WorkManager in the test runner (189ad9f)
-- **deps:** bump devops-infra/action-pull-request from 0.6.0 to 1.4.0 (914faf7)
-- **deps:** bump actions/setup-java from 6.2.0 to 6.3.0 (36b7f35)
-- **deps:** bump actions/cache from 4.3.0 to 6.1.0 (524f2ab)
-- **deps:** bump gradle/actions from 4.4.3 to 6.4.1 (0283a40)
-- **deps:** bump android-actions/setup-android from 3.2.2 to 4.0.4 (3aa2ddc)
+_No notable changes._
 
 ## Summary
 

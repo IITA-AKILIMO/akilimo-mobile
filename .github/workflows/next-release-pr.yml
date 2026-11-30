@@ -6,6 +6,11 @@ on:
     types: [completed]
   workflow_dispatch:
 
+# One run at a time: runs queue so the release PR is never half-updated
+concurrency:
+  group: next-release-pr
+  cancel-in-progress: false
+
 # PR creation uses the GitHub App token; GITHUB_TOKEN needs nothing beyond read.
 permissions:
   contents: read
