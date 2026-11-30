@@ -107,6 +107,7 @@ jobs:
           release-notes-dir: release/notes
           dry-run: ${{ inputs.dry_run }}
           gpc-version: 1.2.0
+          preflight: false
 
       # Fallback while gpc-action is trialled: tick "legacy_uploader" when dispatching.
       - name: Upload Beta Release (legacy)
