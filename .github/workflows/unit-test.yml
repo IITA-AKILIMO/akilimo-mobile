@@ -31,7 +31,8 @@ on:
   workflow_dispatch:
 
 # Runs of the same kind on one branch replace each other. A push run and a pull-request run never do: the gate job below skips
-# the push run when a pull request is open, because cancelling one of the two would leave a cancelled check on the pull request
+# the push run when a pull request is open, because cancelling one of the two would leave a cancelled check on the pull request.
+# A push run that began just before the pull request was opened is cancelled by the pull request's gate job instead.
 concurrency:
   group: ci-checks-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
@@ -50,6 +51,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: write
     outputs:
       run: ${{ steps.decide.outputs.run }}
     steps:
@@ -58,8 +60,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
+          THIS_RUN: ${{ github.run_id }}
         run: |
           run=true
+
+          if [ "$EVENT" = "pull_request" ]; then
+            # A push run that started before this pull request was opened is still testing the same commit.
+            # Cancel it so only one test run per branch is active. Best effort: a fork's token cannot cancel runs.
+            for id in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$GITHUB_WORKFLOW" --branch "$BRANCH" --event push                 --json databaseId,status --jq '.[] | select(.status == "in_progress" or .status == "queued" or .status == "pending") | .databaseId' 2>/dev/null); do
+              [ "$id" = "$THIS_RUN" ] && continue
+              gh run cancel "$id" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true
+              echo "Cancelled push run $id, which this pull request run replaces." >> "$GITHUB_STEP_SUMMARY"
+            done
+          fi
 
           if [ "$EVENT" = "push" ]; then
             # An open pull request runs the same checks on this commit, so the push run would only duplicate it
