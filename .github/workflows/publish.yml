@@ -61,9 +61,8 @@ jobs:
           repository: ${{ github.repository }}
           tag: ${{ inputs.version }}
           preRelease: true
-          fileName: |
-            *.aab
-            *.apk
+          # One pattern: this action does not split a multi-line value into several patterns
+          fileName: akilimo-release.*
           out-file-path: release
           token: ${{ secrets.GITHUB_TOKEN }}
 
