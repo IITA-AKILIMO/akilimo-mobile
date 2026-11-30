@@ -28,8 +28,39 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
+      checks: read
 
     steps:
+      # Tag only code whose CI checks passed. CI Checks runs on the push to main, which starts about when this run does, so wait
+      # for it. No check run for the commit, or one that did not succeed, stops the release: nothing is tagged.
+      - name: Wait for the CI checks on the commit to release
+        timeout-minutes: 45
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_NAME: Unit tests, Lint & Detekt
+          SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.merge_commit_sha || github.sha }}
+        run: |
+          echo "Waiting for '$CHECK_NAME' on $SHA"
+          missing=0
+          while true; do
+            state="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100"               --jq "[.check_runs[] | select(.name == env.CHECK_NAME)] | sort_by(.started_at) | last | (.status // \"none\") + \" \" + (.conclusion // \"\")")"
+            echo "state: $state"
+            case "$state" in
+              "completed success")
+                exit 0 ;;
+              "completed "*)
+                echo "::error::CI checks did not pass on $SHA ($state), so no release tag is created."
+                exit 1 ;;
+              "none "*)
+                missing=$((missing + 1))
+                if [ "$missing" -ge 10 ]; then
+                  echo "::error::No '$CHECK_NAME' run found for $SHA after 5 minutes, so no release tag is created. Re-run this workflow once the checks have run."
+                  exit 1
+                fi ;;
+            esac
+            sleep 30
+          done
+
       - name: Create GitHub App token
         id: app-token
         uses: actions/create-github-app-token@v3.4.0
@@ -98,5 +129,5 @@ jobs:
           tag: ${{ steps.tag_version.outputs.new_tag }}
           name: Version ${{ steps.tag_version.outputs.new_tag }}
           body: ${{ steps.tag_version.outputs.changelog }}
-          makeLatest: true
+          prerelease: true
           allowUpdates: true
