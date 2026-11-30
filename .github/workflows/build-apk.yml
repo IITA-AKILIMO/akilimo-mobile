@@ -127,9 +127,8 @@ jobs:
         id: verify_outputs
         uses: andstor/file-existence-action@v3.1.0
         with:
-          files: |
-            app/build/outputs/apk/release/app-release-unsigned.apk
-            app/build/outputs/bundle/release/app-release.aab
+          # Comma-separated: this action does not split a multi-line value into separate files
+          files: app/build/outputs/apk/release/app-release-unsigned.apk, app/build/outputs/bundle/release/app-release.aab
           fail: true
 
       - name: Hand the unsigned build to the release stage
