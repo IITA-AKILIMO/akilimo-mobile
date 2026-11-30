@@ -48,32 +48,67 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v7
+      # ------------------------------------------------------------------
+      # Stage 1: Set up
+      # ------------------------------------------------------------------
+      - name: 1.1 Check out the code
+        id: checkout
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
-      - name: Setup Java
+      # Skip everything below when this exact source tree already passed. The key is a hash of the files the checks read,
+      # so a re-run, a merge commit or a docs-only change on top of tested code is a hit. The marker is saved only after a
+      # full pass (stage 5), so a failed run is never skipped. Gradle's own build cache still speeds up misses.
+      - name: 1.2 Look for an earlier pass of this source
+        id: earlier_pass
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-passed
+          key: ci-passed-${{ hashFiles('app/src/**', 'app/schemas/**', 'app/*.xml', 'app/*.yml', 'app/*.pro', 'app/*.json', '**/*.gradle*', 'gradle.properties', 'gradle/**', '.github/workflows/unit-test.yml') }}
+
+      - name: 1.3 Note that the checks are skipped
+        id: skip_notice
+        if: steps.earlier_pass.outputs.cache-hit == 'true'
+        run: echo "This source already passed the checks, so they are skipped." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 1.4 Set up Java
+        id: setup_java
+        if: steps.earlier_pass.outputs.cache-hit != 'true'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Setup Gradle
+      - name: 1.5 Set up Gradle
+        id: setup_gradle
+        if: steps.earlier_pass.outputs.cache-hit != 'true'
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
-      - name: Make gradlew executable
+      - name: 1.6 Make gradlew executable
+        id: gradlew_exec
+        if: steps.earlier_pass.outputs.cache-hit != 'true'
         run: chmod +x ./gradlew
 
+      # ------------------------------------------------------------------
+      # Stage 2: Run the checks
+      # ------------------------------------------------------------------
       # --continue: a failing test must not stop lint and detekt from running, so one run reports everything that is wrong.
       # The Mapbox token comes from the environment (settings.gradle.kts reads it), not from -P on the command line.
-      - name: Run unit tests, lint & detekt
+      - name: 2.1 Run unit tests, lint & detekt
+        id: checks
+        if: steps.earlier_pass.outputs.cache-hit != 'true'
         run: ./gradlew testDebugUnitTest lintDebug detekt --continue --build-cache
 
+      # ------------------------------------------------------------------
+      # Stage 3: Verify the Room schema
+      # ------------------------------------------------------------------
       # Plain git instead of tj-actions/verify-changed-files (compromised in 2025). Runs even when the checks above failed.
-      - name: Fail on Room schema drift
-        if: always()
+      - name: 3.1 Fail on Room schema drift
+        id: schema_drift
+        if: always() && steps.earlier_pass.outputs.cache-hit != 'true'
         run: |
           if [ -n "$(git status --porcelain -- app/schemas)" ]; then
             git status --porcelain -- app/schemas
@@ -81,32 +116,55 @@ jobs:
             exit 1
           fi
 
-      - name: Summarise the test results
-        if: always()
+      # ------------------------------------------------------------------
+      # Stage 4: Report the results (always runs)
+      # ------------------------------------------------------------------
+      - name: 4.1 Summarise the test results
+        id: test_summary
+        if: always() && steps.earlier_pass.outputs.cache-hit != 'true'
         uses: test-summary/action@v2.6
         with:
           paths: app/build/test-results/testDebugUnitTest/*.xml
 
-      - name: Upload test results
-        if: always()
+      - name: 4.2 Upload test results
+        id: upload_tests
+        if: always() && steps.earlier_pass.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-results
           path: app/build/reports/tests/testDebugUnitTest/
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
-      - name: Upload lint report
-        if: always()
+      - name: 4.3 Upload lint report
+        id: upload_lint
+        if: always() && steps.earlier_pass.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: lint-results
           path: app/build/reports/lint-results-debug.xml
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
-      - name: Upload detekt report
-        if: always()
+      - name: 4.4 Upload detekt report
+        id: upload_detekt
+        if: always() && steps.earlier_pass.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: detekt-results
           path: app/build/reports/detekt/
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
+
+      # ------------------------------------------------------------------
+      # Stage 5: Remember the pass
+      # ------------------------------------------------------------------
+      - name: 5.1 Write the pass marker
+        id: write_marker
+        if: success() && steps.earlier_pass.outputs.cache-hit != 'true'
+        run: mkdir -p .ci-passed && date -u > .ci-passed/passed-at.txt
+
+      - name: 5.2 Store the pass marker
+        id: store_marker
+        if: success() && steps.earlier_pass.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-passed
+          key: ${{ steps.earlier_pass.outputs.cache-primary-key }}
