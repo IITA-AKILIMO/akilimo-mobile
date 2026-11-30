@@ -69,7 +69,8 @@ fun CassavaYieldScreen(
 
     @Composable
     fun YieldCard(yield: CassavaYield, grid: Boolean) {
-        val imageRes = yield.imageRes.takeIf { it != 0 } ?: yieldImageByOrder(yield.sortOrder)
+        // Never use yield.imageRes: it holds an R.drawable ID saved by an older build, and IDs change per build.
+        val imageRes = cassavaYieldImageRes(yield.sortOrder)
         SelectionCard(
             imageRes = imageRes,
             title = yield.yieldLabel,
@@ -143,13 +144,15 @@ fun CassavaYieldScreen(
     }
 }
 
-private fun yieldImageByOrder(sortOrder: Int): Int = when (sortOrder) {
+/** Drawable for the yield option at [sortOrder] (1..5); a placeholder for anything else. */
+@androidx.annotation.DrawableRes
+internal fun cassavaYieldImageRes(sortOrder: Int): Int = when (sortOrder) {
     1 -> R.drawable.yield_less_than_7point5
     2 -> R.drawable.yield_7point5_to_15
     3 -> R.drawable.yield_15_to_22point5
     4 -> R.drawable.yield_22_to_30
     5 -> R.drawable.yield_more_than_30
-    else -> 0
+    else -> R.drawable.yield_7point5_to_15
 }
 
 private fun buildCassavaYieldSeeds(
@@ -157,7 +160,6 @@ private fun buildCassavaYieldSeeds(
     areaUnit: EnumAreaUnit
 ): List<CassavaYield> {
     data class YieldDef(
-        val imageRes: Int,
         val labelRes: Int,
         val yieldAmount: Double,
         val descRes: Int,
@@ -188,12 +190,12 @@ private fun buildCassavaYieldSeeds(
     }
 
     val defs = listOf(
-        YieldDef(R.drawable.yield_less_than_7point5, R.string.fcy_lower, YIELD_LOW, R.string.lbl_low_yield, 1),
-        YieldDef(R.drawable.yield_7point5_to_15, R.string.fcy_about_the_same, YIELD_NORMAL, R.string.lbl_normal_yield, 2),
-        YieldDef(R.drawable.yield_15_to_22point5, R.string.fcy_somewhat_higher, YIELD_HIGH, R.string.lbl_high_yield, 3),
-        YieldDef(R.drawable.yield_22_to_30, R.string.fcy_2_3_times_higher, YIELD_VERY_HIGH, R.string.lbl_very_high_yield, 4),
+        YieldDef(R.string.fcy_lower, YIELD_LOW, R.string.lbl_low_yield, 1),
+        YieldDef(R.string.fcy_about_the_same, YIELD_NORMAL, R.string.lbl_normal_yield, 2),
+        YieldDef(R.string.fcy_somewhat_higher, YIELD_HIGH, R.string.lbl_high_yield, 3),
+        YieldDef(R.string.fcy_2_3_times_higher, YIELD_VERY_HIGH, R.string.lbl_very_high_yield, 4),
         YieldDef(
-            R.drawable.yield_more_than_30, R.string.fcy_more_than_3_times_higher,
+            R.string.fcy_more_than_3_times_higher,
             YIELD_EXCEPTIONAL, R.string.lbl_very_high_yield, 5
         )
     )
@@ -204,7 +206,6 @@ private fun buildCassavaYieldSeeds(
         CassavaYield.create(
             yieldAmount = def.yieldAmount,
             yieldLabel = context.getString(def.labelRes),
-            imageRes = def.imageRes,
             description = desc
         ).copy(sortOrder = def.sortOrder).also {
             it.description = desc
