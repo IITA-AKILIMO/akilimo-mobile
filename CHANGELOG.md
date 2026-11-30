@@ -199,6 +199,72 @@ Group related string resources into logical categories using XML comments. This 
 Reorganize string resources into logical sections and improve grouping
 to enhance maintainability and translation workflow.
 
+## [34.0.0] - 2026-11-30
+
+### ⚠️ BREAKING CHANGES
+
+- Next release (#602) — Users who relied on the default behavior to only update; Users who relied on the default behavior to only update
+- Next release (#601) — Users who relied on the default behavior to only update
+- **github:** overhaul release pipeline and build configuration (#599)
+- **github:** improve promote workflow input validation — Existing automated triggers or API calls passing values outside the defined options (1, 5, 10, 20, 50, 100) will fail
+- Next release (#594) — Users who relied on the default behavior to only update
+- **gradle:** suppress AGP unsupported project option warnings — Existing builds relying on this property to exclude library components from dependency constraints will lose this behavior.
+- **github:** update build and publish workflows to use gpc-action and build-number-action — Users can no longer trigger production releases via the publish workflow; production is now reached only via promotion.
+- **fastlane:** update release notes on both beta and production tracks by default — Users who relied on the default behavior to only update the production track will now unintentionally update the beta track as well.
+- **publish:** authenticate the build-number bump with an API key — the publish workflow needs the FUELROD_API_KEY repository
+
+### ✨ Features
+
+- **fastlane:** update release notes on both beta and production tracks by default (cdc08da)
+- **fertilizer:** show whether the prices are subsidised in the price sheet (9d75ace)
+- **inbox:** pull to refresh with a spinner, a failure note and a 15 s timeout (90f851e)
+- **push:** open the inbox from notifications, refresh it, clean it on sign-out (c6a167c)
+- **push:** register the FCM token so messages reach one farmer or phone (b7473d6)
+- **update:** tell users an update is available and force it below the minimum (85ee767)
+- **advice:** show a specific message for known compute errors (d5380d6)
+- **inbox:** push notifications and a message inbox (8ec6643)
+- **advice:** add planting date and cultivar advice for Nigeria (c68f539)
+
+### ♻️ Refactoring
+
+- **github:** restructure release and build workflows into multi-stage jobs (02a1cd8)
+- **github:** restructure unit test workflow into multi-stage jobs (95a58ca)
+- remove multidex dependency (44aedbe)
+- **notifications:** use suspendCancellableCoroutine for FCM topic tasks (135b235)
+
+### 📝 Documentation
+
+- **release:** update what's new notes for English and Swahili (04ec1e7)
+- add plan for restoring farmer credentials on new devices (b4a60ca)
+- **changelog:** update changelog entries (db2e65c)
+- **changelog:** update changelog entries (7d0fb2e)
+- **docs:** document the plan for multi-farmer support on a single device (36fb0fc)
+- **release:** write English release notes for the push and inbox release (0065408)
+- Play Store screenshot capture, upload and release notes guide (dfc3840)
+
+### 🛠️ Build
+
+- update gradle build configuration (84e30c6)
+- **gradle:** add Google Maven Central mirror to plugin management (472f04f)
+- **deps:** bump gradle/actions from 4 to 6 (753f3ba)
+- **deps:** bump actions/create-github-app-token from 3.3.0 to 3.4.0 (305190e)
+- **deps:** bump actions/setup-java from 4 to 6 (9aa6f42)
+- **deps:** bump actions/upload-artifact from 4 to 7 (24d0bcd)
+- **deps:** bump actions/checkout from 4 to 7 (5ce37ce)
+- **test:** add screengrab and start WorkManager in the test runner (189ad9f)
+- **deps:** bump devops-infra/action-pull-request from 0.6.0 to 1.4.0 (914faf7)
+- **deps:** bump actions/setup-java from 6.2.0 to 6.3.0 (36b7f35)
+- **deps:** bump actions/cache from 4.3.0 to 6.1.0 (524f2ab)
+- **deps:** bump gradle/actions from 4.4.3 to 6.4.1 (0283a40)
+- **deps:** bump android-actions/setup-android from 3.2.2 to 4.0.4 (3aa2ddc)
+
+### Other changes
+
+- Next release (#604) (3809e57)
+- Next release (#602) (f152dd3)
+- Next release (#601) (d4644a4)
+- Next release (#594) (c8dea40)
+
 ## [33.0.4] - 2026-11-25
 
 ### ✨ Features
