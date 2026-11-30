@@ -94,6 +94,12 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Generate android AAB and APK
+        # GlitchTip (Sentry API): the Gradle plugin uploads the R8 mapping and native symbols when the token is set
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
         run: |
           echo "Building APK and AAB from source..."
           echo "Using VERSION_CODE: $VERSION_CODE"

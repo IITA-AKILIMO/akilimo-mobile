@@ -158,6 +158,11 @@ android {
             if (project.hasProperty("signReleaseWithDebugKey")) {
                 signingConfig = signingConfigs.getByName("debug")
             }
+            // Native debug symbols go into the bundle (BUNDLE-METADATA/.../native-debug-symbols.zip); Play reads
+            // them from there when the AAB is uploaded, so native crashes in Android vitals are symbolicated.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             isShrinkResources = true // country_data loads flag drawables by name; enable only with keep rules
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -254,7 +259,8 @@ gradle.taskGraph.whenReady {
 
 // With R8 on, Sentry needs the mapping file to de-obfuscate stack traces. Upload only when
 // credentials exist (SENTRY_AUTH_TOKEN, plus SENTRY_ORG / SENTRY_PROJECT read by sentry-cli),
-// so local and CI builds without them still succeed.
+// so local and CI builds without them still succeed. An empty value (secret not set in CI) counts as no token.
+val sentryTokenSet = providers.environmentVariable("SENTRY_AUTH_TOKEN").map { it.isNotBlank() }.orElse(false)
 sentry {
     // The plugin auto-installs sentry-android; pin it to the catalog version so every Sentry module
     // (incl. sentry-okhttp) matches. Mixed versions make Sentry.init throw at startup.
@@ -262,7 +268,11 @@ sentry {
         sentryVersion.set(libs.versions.sentry.asProvider().get())
     }
     includeProguardMapping.set(true)
-    autoUploadProguardMapping.set(providers.environmentVariable("SENTRY_AUTH_TOKEN").isPresent)
+    autoUploadProguardMapping.set(sentryTokenSet)
+    // Native symbols (.so debug files) go to the same GlitchTip project; sentry-cli reads SENTRY_URL,
+    // SENTRY_ORG and SENTRY_PROJECT from the environment.
+    autoUploadNativeSymbols.set(sentryTokenSet)
+    includeNativeSources.set(false)
 }
 
 dependencies {
