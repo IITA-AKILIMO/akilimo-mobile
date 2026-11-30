@@ -191,7 +191,7 @@ jobs:
       # keep the release and tag: they hold the signed AAB that is now live, and are needed to re-run the rest.
       - name: Cleanup draft release on failure
         if: >
-          failure() &&
+          failure() && !inputs.dry_run &&
           steps.upload_beta.outcome != 'success' &&
           steps.upload_beta_legacy.outcome != 'success'
         run: |
