@@ -209,6 +209,7 @@ jobs:
           name: "Build ${{ needs.version.outputs.version }}"
           draft: true
           prerelease: true # stays a pre-release until promote.yml puts the build on production
+          generate_release_notes: true # the only release for this tag; github-release.yml no longer creates one
           files: |
             release/akilimo-release.apk
             release/akilimo-release.aab

@@ -16,7 +16,9 @@ concurrency:
   cancel-in-progress: false
 
 # Stages, each its own job; a later stage reads what an earlier one hands over through `needs.<job>.outputs`:
-#   wait_for_ci -> tag -> release
+#   wait_for_ci -> tag
+# The GitHub Release itself is not created here: build-apk.yml creates it as a draft with the signed build attached, so a
+# tag never has two releases.
 jobs:
   # ------------------------------------------------------------------
   # Stage 1, wait_for_ci: tag only code whose CI checks passed
@@ -76,7 +78,6 @@ jobs:
       pull-requests: read
     outputs:
       new_tag: ${{ steps.tag_version.outputs.new_tag }}
-      changelog: ${{ steps.tag_version.outputs.changelog }}
     steps:
       - name: Create GitHub App token
         id: app-token
@@ -123,7 +124,7 @@ jobs:
           gitmoji: true                # understand ✨ feat(x): … and 💥 breaking commits
           extended_release_rules: true # also: accessibility/removal → minor; security/refactor/build → patch
           fetch_all_tags: true
-          create_release: true         # GitHub Release with the changelog as its body
+          create_release: false        # build-apk.yml creates the one release for the tag (a draft holding the signed build)
 
       - name: Verify tag was produced
         id: verify_tag
@@ -135,30 +136,3 @@ jobs:
             exit 1
           fi
           echo "New tag: $NEW_TAG"
-
-  # ------------------------------------------------------------------
-  # Stage 3, release: publish the GitHub Release for the new tag
-  # ------------------------------------------------------------------
-  release:
-    name: Create GitHub Release
-    needs: tag
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Create GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@v3.4.0
-        with:
-          client-id: ${{ vars.APP_CLIENT_ID }}
-          private-key: ${{ secrets.APP_PRIVATE_KEY }}
-
-      - name: Create GitHub Release
-        id: create_release
-        uses: ncipollo/release-action@v1.21.0
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          tag: ${{ needs.tag.outputs.new_tag }}
-          name: Version ${{ needs.tag.outputs.new_tag }}
-          body: ${{ needs.tag.outputs.changelog }}
-          prerelease: true
-          allowUpdates: true
