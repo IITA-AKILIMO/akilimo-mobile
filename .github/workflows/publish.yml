@@ -193,8 +193,6 @@ jobs:
           failure() && !inputs.dry_run &&
           steps.upload_beta.outcome != 'success' &&
           steps.upload_beta_legacy.outcome != 'success'
-        uses: dev-drprasad/delete-tag-and-release@v1.1
-        with:
-          tag_name: ${{ inputs.version }}
-          delete_release: true
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release delete "${{ inputs.version }}" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
