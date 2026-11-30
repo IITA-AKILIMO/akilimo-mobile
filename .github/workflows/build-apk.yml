@@ -13,48 +13,26 @@ concurrency:
 permissions:
   contents: read
 
+# Stages, each its own job; a later stage reads what an earlier one hands over (artifacts and `needs.<job>.outputs`):
+#   version -> build -> release -> notify_approval, with cleanup_failed_release after a failure
 jobs:
-  build_artifacts:
+  # ------------------------------------------------------------------
+  # Stage 1, version: decide the release version, version code and track
+  # ------------------------------------------------------------------
+  version:
+    name: Decide the version
     runs-on: ubuntu-24.04
-    name: Build artifacts
-    permissions:
-      contents: write # upload assets to the draft GitHub Release
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.get_version.outputs.version }}
+      version_code: ${{ steps.get_version.outputs.version_code }}
       track: ${{ steps.track.outputs.track }}
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      REPO_NAME: ${{ secrets.REPO_NAME }}
-      MAPBOX_DOWNLOADS_TOKEN: ${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
-      MAPBOX_RUNTIME_TOKEN: ${{ secrets.MAPBOX_RUNTIME_TOKEN }}
-      AKILIMO_API_KEY: ${{ secrets.AKILIMO_API_KEY }}
-      LOCATION_IQ_TOKEN: ${{ secrets.LOCATION_IQ_TOKEN }}
-      WEATHER_API_KEY: ${{ secrets.WEATHER_API_KEY }}
-      PACKAGE_NAME: ${{ vars.APP_PACKAGE }}
-
     steps:
-      - name: Checkout the code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          distribution: 'temurin'
-          java-version: 21
-
-      - name: Get and set name of current branch
-        run: echo "BRANCH_NAME=${GITHUB_REF##*/}" >> $GITHUB_ENV
-
-      - name: Display current branch name
-        run: echo ${BRANCH_NAME}
-
       # Every release goes to the beta track first; production is reached by promoting that same build,
       # never by uploading a new one. The tag name no longer picks the track.
       - name: Determine release track
         id: track
-        run: echo "track=beta" >> $GITHUB_OUTPUT
+        run: echo "track=beta" >> "$GITHUB_OUTPUT"
 
       # The server holds the NEXT version code; publish.yml bumps it after a successful upload. A failed read
       # fails the build: the old run_number fallback was far below the live codes, so Play would have rejected it.
@@ -68,16 +46,49 @@ jobs:
 
       - name: Get build version
         id: get_version
+        env:
+          VERSION_CODE: ${{ steps.build_number.outputs.build-number }}
+          RELEASE_VERSION: ${{ github.ref_name }}
         run: |
-          VERSION_CODE=${{ steps.build_number.outputs.build-number }}
-          echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
-          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
-          echo "RELEASE_VERSION=${{ github.ref_name }}" >> $GITHUB_ENV
-          echo "version=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
           echo "Using VERSION_CODE: $VERSION_CODE"
-          echo "Using RELEASE_VERSION: ${{ github.ref_name }}"
+          echo "Using RELEASE_VERSION: $RELEASE_VERSION"
+
+  # ------------------------------------------------------------------
+  # Stage 2, build: compile the unsigned bundle and APK
+  # ------------------------------------------------------------------
+  # The signing keys are not here: only the release stage can read them.
+  build:
+    name: Build artifacts
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      MAPBOX_DOWNLOADS_TOKEN: ${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
+      MAPBOX_RUNTIME_TOKEN: ${{ secrets.MAPBOX_RUNTIME_TOKEN }}
+      AKILIMO_API_KEY: ${{ secrets.AKILIMO_API_KEY }}
+      LOCATION_IQ_TOKEN: ${{ secrets.LOCATION_IQ_TOKEN }}
+      WEATHER_API_KEY: ${{ secrets.WEATHER_API_KEY }}
+      PACKAGE_NAME: ${{ vars.APP_PACKAGE }}
+      VERSION_CODE: ${{ needs.version.outputs.version_code }}
+      RELEASE_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout the code
+        id: checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK
+        id: setup_java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: 21
 
       - name: Setup Android SDK
+        id: setup_android
         uses: android-actions/setup-android@v4.0.4
         with:
           # The action's default is "tools platform-tools", but the legacy "tools" package
@@ -86,14 +97,17 @@ jobs:
           packages: 'platform-tools'
 
       - name: Setup Gradle
+        id: setup_gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: false
 
       - name: Make gradlew executable
+        id: gradlew_exec
         run: chmod +x ./gradlew
 
       - name: Generate android AAB and APK
+        id: gradle_build
         # GlitchTip (Sentry API): the Gradle plugin uploads the R8 mapping and native symbols when the token is set
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -106,10 +120,11 @@ jobs:
           echo "Using RELEASE_VERSION: $RELEASE_VERSION"
           ./gradlew bundleRelease assembleRelease -x test \
             -PMAPBOX_DOWNLOADS_TOKEN=${{ secrets.MAPBOX_DOWNLOADS_TOKEN }} \
-            -PRELEASE_VERSION=${{ github.ref_name }} \
-            -PVERSION_CODE=${{ steps.get_version.outputs.version_code }}
+            -PRELEASE_VERSION=$RELEASE_VERSION \
+            -PVERSION_CODE=$VERSION_CODE
 
       - name: Verify build outputs
+        id: verify_outputs
         uses: andstor/file-existence-action@v3.1.0
         with:
           files: |
@@ -117,14 +132,46 @@ jobs:
             app/build/outputs/bundle/release/app-release.aab
           fail: true
 
-      - name: Create release folder
-        run: mkdir -p release
+      - name: Hand the unsigned build to the release stage
+        id: hand_over
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-release
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/bundle/release/app-release.aab
+          retention-days: 1
+
+  # ------------------------------------------------------------------
+  # Stage 3, release: sign the build and attach it to a draft GitHub Release
+  # ------------------------------------------------------------------
+  release:
+    name: Sign and release
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # upload assets to the draft GitHub Release
+    steps:
+      # The release notes (release/distribution/whatsnew) live in the repository
+      - name: Checkout the code
+        id: checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Get the unsigned build
+        id: get_build
+        uses: actions/download-artifact@v8
+        with:
+          name: unsigned-release
+          path: unsigned
 
       - name: Sign AAB
         uses: ilharp/sign-android-release@v2.0.0
         id: sign_aab
         with:
-          releaseDir: app/build/outputs/bundle/release
+          releaseDir: unsigned/bundle/release
           signingKey: ${{ secrets.KEYSTORE_FILE }}
           keyAlias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -135,7 +182,7 @@ jobs:
         uses: ilharp/sign-android-release@v2.0.0
         id: sign_apk
         with:
-          releaseDir: app/build/outputs/apk/release
+          releaseDir: unsigned/apk/release
           signingKey: ${{ secrets.KEYSTORE_FILE }}
           keyAlias: ${{ secrets.KEY_ALIAS }}
           keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -143,23 +190,23 @@ jobs:
           buildToolsVersion: 36.0.0
 
       - name: Copy and rename signed APK and AAB
+        id: rename_signed
         run: |
-          # Rename APK
+          mkdir -p release
           for file in ${{ steps.sign_apk.outputs.signedFiles }}; do
             cp "$file" "release/akilimo-release.apk"
           done
-
-          # Rename AAB
           for file in ${{ steps.sign_aab.outputs.signedFiles }}; do
             cp "$file" "release/akilimo-release.aab"
           done
 
       # Upload signed binaries to GitHub Release (draft) so publish.yml can download them
       - name: Upload release assets
+        id: upload_assets
         uses: softprops/action-gh-release@v3.0.4
         with:
-          tag_name: ${{ github.ref_name }}
-          name: "Build ${{ github.ref_name }}"
+          tag_name: ${{ needs.version.outputs.version }}
+          name: "Build ${{ needs.version.outputs.version }}"
           draft: true
           prerelease: true # stays a pre-release until promote.yml puts the build on production
           files: |
@@ -169,21 +216,25 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # ------------------------------------------------------------------
+  # Stage 4, notify_approval: ask for approval to publish
+  # ------------------------------------------------------------------
   notify_approval:
-    needs: build_artifacts
     name: Notify for approval
+    needs: [version, release]
     runs-on: ubuntu-24.04
-
+    timeout-minutes: 5
     steps:
       - name: Send approval request to n8n
+        id: approval_request
         run: |
           PAYLOAD=$(cat <<EOF
           {
             "event": "playstore_publish_approval",
             "repo": "${{ github.repository }}",
             "tag": "${{ github.ref_name }}",
-            "version": "${{ needs.build_artifacts.outputs.version }}",
-            "track": "${{ needs.build_artifacts.outputs.track }}",
+            "version": "${{ needs.version.outputs.version }}",
+            "track": "${{ needs.version.outputs.track }}",
             "actor": "${{ github.actor }}",
             "run_id": "${{ github.run_id }}",
             "run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
@@ -203,21 +254,22 @@ jobs:
 
           echo "Approval request sent to n8n"
 
-  # If the build fails, remove the release and tag created for it (by github-release.yml or
+  # If the version, build or release stage fails, remove the release and tag created for it (by github-release.yml or
   # the upload step) so no orphaned release without artifacts is left behind, and the next
-  # merge to main can tag the version again. Failures in later jobs (approval/publish) keep
+  # merge to main can tag the version again. A failure in the approval stage or later (publish) keeps
   # the release: the signed artifacts exist and the publish can simply be re-run.
   cleanup_failed_release:
-    needs: build_artifacts
-    if: failure() && github.ref_type == 'tag'
     name: Remove release for failed build
+    needs: [version, build, release]
+    if: failure() && github.ref_type == 'tag'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: write # delete the release and tag
-
     steps:
       # Removes the release and tag, or only the tag when no release was created yet
       - name: Delete release and tag
+        id: delete_release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
@@ -227,4 +279,5 @@ jobs:
             || echo "Tag $TAG already gone"
 
       - name: Warn that the release was removed
+        id: warn_removed
         run: echo "::warning::Build for ${{ github.ref_name }} failed; its release and tag were removed. Fix the build and re-release."
