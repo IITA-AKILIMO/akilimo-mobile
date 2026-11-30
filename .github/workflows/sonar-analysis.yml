@@ -10,6 +10,12 @@ on:
     types: [closed]
   workflow_dispatch:
 
+# One run at a time: a newer push to develop replaces a running analysis
+concurrency:
+  group: sonar-develop
+  cancel-in-progress: true
+
+
 permissions:
   contents: read
 

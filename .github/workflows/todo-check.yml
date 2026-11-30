@@ -6,6 +6,12 @@ on:
       - develop
   workflow_dispatch:
 
+# One run at a time: a newer push replaces a running check
+concurrency:
+  group: todo-check-${{ github.ref_name }}
+  cancel-in-progress: true
+
+
 permissions:
   contents: read
   issues: write # tdg-github-action opens/closes TODO issues

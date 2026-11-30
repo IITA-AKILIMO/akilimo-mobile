@@ -20,12 +20,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # Gate everything here, in one place, at the job level.
-    # - only react to PR-triggered runs that succeeded
+    # - only react to successful runs on a pull request's branch (CI Checks runs on push, so skip develop and main)
     # - only react to runs from the base repo (never a fork's copy of
     #   the workflow — a fork PR could edit "CI Checks" to always pass,
     #   and workflow_run inherits write perms against the base repo)
     if: >
-      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch != 'develop' &&
+      github.event.workflow_run.head_branch != 'main' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     permissions:

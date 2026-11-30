@@ -11,6 +11,12 @@ on:
         type: boolean
         default: false
 
+# One run at a time: one run at a time; a running upload is never cancelled
+concurrency:
+  group: store-screenshots
+  cancel-in-progress: false
+
+
 permissions:
   contents: read
 

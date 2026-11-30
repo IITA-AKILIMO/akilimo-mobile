@@ -7,22 +7,28 @@ on:
     - cron: '0 7 * * *'
   workflow_dispatch:
 
+# One run at a time
+concurrency:
+  group: beta-soak-reminder
+  cancel-in-progress: false
+
+
 permissions:
-  contents: write # draft releases are only listed for tokens with write access
+  contents: write # releases are listed with the workflow token
 
 jobs:
   remind:
     name: Remind about builds that finished their beta soak
     runs-on: ubuntu-24.04
     steps:
-      # publish.yml marks a draft release as a pre-release once it is on beta; promote.yml publishes it.
-      # So a draft pre-release is a build still waiting for promotion.
+      # publish.yml publishes the release as a pre-release once it is on beta; promote.yml makes it final.
+      # So a published pre-release is a build still waiting for promotion.
       - name: Find builds that reached 7 days on beta
         id: soaked
         run: |
           TAGS=$(gh release list --repo "${{ github.repository }}" --limit 30 \
             --json tagName,isDraft,isPrerelease,createdAt \
-            --jq '[.[] | select(.isDraft and .isPrerelease)
+            --jq '[.[] | select(.isPrerelease and (.isDraft | not))
                    | select((now - (.createdAt | fromdateiso8601)) / 86400 | floor == 7)
                    | .tagName] | join(", ")')
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"

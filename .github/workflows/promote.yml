@@ -12,12 +12,13 @@ on:
       version_code:
         description: 'Version code of the beta release being promoted (shown in Play Console, App bundle explorer)'
         required: true
-        type: string
+        type: number
       rollout:
-        description: 'Staged rollout percentage for production (1-100)'
+        description: 'Staged rollout percentage for production'
         required: true
-        type: string
+        type: choice
         default: '10'
+        options: ['1', '5', '10', '20', '50', '100']
       dry_run:
         description: 'Check the promotion with gpc without changing production'
         required: false
@@ -38,14 +39,6 @@ jobs:
     # Add required reviewers to the "production" environment (Settings > Environments) to gate this job.
     environment: production
     steps:
-      - name: Check the inputs
-        env:
-          VERSION_CODE: ${{ inputs.version_code }}
-          ROLLOUT: ${{ inputs.rollout }}
-        run: |
-          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || { echo "::error::version_code must be a whole number"; exit 1; }
-          [[ "$ROLLOUT" =~ ^[0-9]+$ ]] && [ "$ROLLOUT" -ge 1 ] && [ "$ROLLOUT" -le 100 ] || { echo "::error::rollout must be 1-100"; exit 1; }
-
       - name: Promote beta to production
         id: promote
         uses: yasserstudio/gpc-action@v1.1.8
@@ -59,21 +52,21 @@ jobs:
       # Only `latest` is raised; forcing an update (`min_supported`) stays a deliberate admin call.
       - name: Raise latest version in the AKILIMO API
         if: ${{ !inputs.dry_run }}
-        run: |
-          curl -fsS -X PUT "${API_URL:-https://api.akilimo.org}/api/v1/admin/app/version" \
-            -H "X-Api-Key: ${AKILIMO_API_KEY}" \
-            -H "Accept: application/json" \
-            -H "Content-Type: application/json" \
-            -d "{\"platform\":\"android\",\"latest\":${VERSION_CODE}}"
-          echo "latest version code set to ${VERSION_CODE}"
-        env:
-          API_URL: ${{ vars.AKILIMO_API_URL }}
-          AKILIMO_API_KEY: ${{ secrets.AKILIMO_API_KEY }}
-          VERSION_CODE: ${{ inputs.version_code }}
+        uses: fjogeleit/http-request-action@v2.0.1
+        with:
+          url: ${{ vars.AKILIMO_API_URL || 'https://api.akilimo.org' }}/api/v1/admin/app/version
+          method: PUT
+          customHeaders: '{"X-Api-Key": "${{ secrets.AKILIMO_API_KEY }}", "Accept": "application/json"}'
+          contentType: application/json
+          data: '{"platform": "android", "latest": ${{ inputs.version_code }}}'
 
-      # The draft release (marked as a pre-release while on beta) becomes the published, latest release.
-      - name: Publish the GitHub Release
+      # The pre-release (published while the build is on beta) becomes the final, latest release.
+      - name: Make the GitHub Release final
         if: ${{ !inputs.dry_run }}
-        run: gh release edit "${{ inputs.version }}" --repo "${{ github.repository }}" --draft=false --prerelease=false --latest
+        uses: softprops/action-gh-release@v3.0.4
+        with:
+          tag_name: ${{ inputs.version }}
+          prerelease: false
+          make_latest: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

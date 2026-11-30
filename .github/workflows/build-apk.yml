@@ -168,6 +168,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: "Build ${{ github.ref_name }}"
           draft: true
+          prerelease: true # stays a pre-release until promote.yml puts the build on production
           files: |
             release/akilimo-release.apk
             release/akilimo-release.aab

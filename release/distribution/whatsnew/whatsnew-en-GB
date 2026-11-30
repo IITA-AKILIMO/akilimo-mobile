@@ -1,6 +1,5 @@
 What's new:
 
-- Messages: your new inbox brings advice and updates from AKILIMO. Switch on notifications in Settings to be alerted.
-- Planting date and cultivar advice for maize farmers in Nigeria.
-- Clearer, calmer messages when advice is not available for your location or crop, or cannot be loaded, with a "Technical details" box you can copy and share when you report a problem.
-- Stability improvements.
+- Added a new feature to the fertilizer price sheet that clearly indicates whether prices are subsidized, including a descriptive note in English, Kinyarwanda, and Swahili.
+- Improved the Messages inbox with a pull-to-refresh feature, including a loading spinner and a timeout to ensure the app remains responsive.
+- Enhanced notifications so that tapping a message now opens the inbox directly and automatically refreshes the content.
