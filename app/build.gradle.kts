@@ -114,9 +114,9 @@ android {
         // "Continue with Google" needs the app's Google Cloud OAuth client (package name + signing certificate SHA-1),
         // which the owner creates. The button is ON by default; turn it off with GOOGLE_SIGN_IN=false (env) or -Pakilimo.google.signin=false.
         val googleSignIn = (
-            env.fetchOrNull("GOOGLE_SIGN_IN")
-                ?: providers.gradleProperty("akilimo.google.signin").orElse("true").get()
-            ).trim().equals("true", ignoreCase = true)
+                env.fetchOrNull("GOOGLE_SIGN_IN")
+                    ?: providers.gradleProperty("akilimo.google.signin").orElse("true").get()
+                ).trim().equals("true", ignoreCase = true)
 
         buildConfigField("boolean", "GOOGLE_SIGN_IN_ENABLED", googleSignIn.toString())
         buildConfigField("String", "AKILIMO_BASE_URL", q(akilimoBaseUrl))
@@ -163,7 +163,8 @@ android {
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
-            isShrinkResources = true // country_data loads flag drawables by name; enable only with keep rules
+            isShrinkResources =
+                true // country_data loads flag drawables by name; enable only with keep rules
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -171,6 +172,8 @@ android {
         }
 
         debug {
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
             isDebuggable = true
             resValue("string", "PORT_NUMBER", "9085")
         }
@@ -250,7 +253,8 @@ fun computeVersionCode(): Int {
 // A release without a Mapbox token ships with no map (the app degrades gracefully, but the farmer
 // loses map picking). Fail in CI so it is never released by accident; warn on local builds.
 gradle.taskGraph.whenReady {
-    val buildsRelease = allTasks.any { it.project == project && it.name.matches(Regex("(assemble|bundle|package)Release")) }
+    val buildsRelease =
+        allTasks.any { it.project == project && it.name.matches(Regex("(assemble|bundle|package)Release")) }
     if (buildsRelease && env.MAPBOX_RUNTIME_TOKEN.orElse("").isBlank()) {
         val message = "MAPBOX_RUNTIME_TOKEN is not set: this release will have no map."
         if (System.getenv("CI") == "true") throw GradleException(message) else logger.warn("WARNING: $message")
@@ -260,7 +264,8 @@ gradle.taskGraph.whenReady {
 // With R8 on, Sentry needs the mapping file to de-obfuscate stack traces. Upload only when
 // credentials exist (SENTRY_AUTH_TOKEN, plus SENTRY_ORG / SENTRY_PROJECT read by sentry-cli),
 // so local and CI builds without them still succeed. An empty value (secret not set in CI) counts as no token.
-val sentryTokenSet = providers.environmentVariable("SENTRY_AUTH_TOKEN").map { it.isNotBlank() }.orElse(false)
+val sentryTokenSet =
+    providers.environmentVariable("SENTRY_AUTH_TOKEN").map { it.isNotBlank() }.orElse(false)
 sentry {
     // The plugin auto-installs sentry-android; pin it to the catalog version so every Sentry module
     // (incl. sentry-okhttp) matches. Mixed versions make Sentry.init throw at startup.
@@ -288,7 +293,6 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.androidx.activity)
-    implementation(libs.androidx.multidex)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.work)
