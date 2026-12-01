@@ -41,7 +41,7 @@ jobs:
 
       - name: Run the build number operation
         id: build_number
-        uses: masgeek/build-number-action@2.0.0
+        uses: masgeek/build-number-action@3.0.0
         with:
           base-url: ${{ vars.BUILD_NUMBER_URL }}
           app: akilimo
