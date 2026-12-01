@@ -46,7 +46,9 @@ jobs:
           base-url: ${{ vars.BUILD_NUMBER_URL }}
           app: akilimo
           operation: ${{ inputs.operation }}
-          api-key: ${{ inputs.operation == 'increment' && secrets.FUELROD_API_KEY || '' }}
+          api-key: secrets.FUELROD_API_KEY
+          read-path: /app-releases/{app}
+          increment-path: /app-releases/{app}/update
 
       - name: Show the result
         id: summary
