@@ -47,8 +47,8 @@ jobs:
           app: akilimo
           operation: ${{ inputs.operation }}
           api-key: secrets.FUELROD_API_KEY
-          read-path: /app-releases/{app}
-          increment-path: /app-releases/{app}/update
+          read-path: /api/v1/app-releases/{app}
+          increment-path: /api/v1/app-releases/{app}/update
 
       - name: Show the result
         id: summary
