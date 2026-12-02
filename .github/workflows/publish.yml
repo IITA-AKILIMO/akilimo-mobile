@@ -7,6 +7,15 @@ on:
         description: 'Release version tag'
         required: true
         type: string
+      # Kept although only beta exists: the Telegram approval flow (n8n) sends it, and GitHub rejects a dispatch that
+      # carries an input the workflow does not declare (422 "Unexpected inputs provided").
+      track:
+        description: 'Play Store track. Beta only: production is reached with the Promote to production workflow'
+        required: false
+        type: choice
+        default: beta
+        options:
+          - beta
       dry_run:
         description: 'Check the upload with gpc-action without releasing anything'
         required: false
