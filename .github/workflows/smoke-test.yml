@@ -1,0 +1,49 @@
+name: Build number smoke test
+
+# Checks on every push to develop that the build-number server and the action still work together,
+# using the `demo` app so the real `akilimo` number is never touched.
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+
+concurrency:
+  group: build-number-smoke-test
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    name: Read and increment the demo app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read the demo build number
+        id: before
+        uses: masgeek/build-number-action@3.0.0
+        with:
+          base-url: ${{ vars.BUILD_NUMBER_URL }}
+          app: demo
+          read-path: /v1/app-releases/{app}
+          increment-path: /v1/app-releases/{app}/update
+
+      - name: Increment the demo build number
+        id: after
+        uses: masgeek/build-number-action@3.0.0
+        with:
+          base-url: ${{ vars.BUILD_NUMBER_URL }}
+          app: demo
+          operation: increment
+          api-key: ${{ secrets.FUELROD_API_KEY }}
+          read-path: /v1/app-releases/{app}
+          increment-path: /v1/app-releases/{app}/update
+
+      - name: Build number must have gone up
+        env:
+          BEFORE: ${{ steps.before.outputs.build-number }}
+          AFTER: ${{ steps.after.outputs.build-number }}
+        run: |
+          echo "demo: $BEFORE -> $AFTER"
+          [ "$AFTER" -gt "$BEFORE" ]

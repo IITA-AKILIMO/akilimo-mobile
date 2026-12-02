@@ -163,12 +163,14 @@ jobs:
       # step instead of silently skipping the bump.
       - name: Update build number
         id: build_number
-        uses: masgeek/build-number-action@2.0.0
+        uses: masgeek/build-number-action@3.0.0
         with:
           base-url: ${{ vars.BUILD_NUMBER_URL }}
           app: akilimo
           operation: increment
           api-key: ${{ secrets.FUELROD_API_KEY }}
+          read-path: /v1/app-releases/{app}
+          increment-path: /v1/app-releases/{app}/update
 
       # Publishes the release as a pre-release (never "Latest") once the build is on beta. The beta-soak reminder
       # looks for these, and promote.yml turns it into the final release once the build is on production.
