@@ -43,7 +43,7 @@ jobs:
           cache-read-only: false
 
       - name: Cache SonarQube packages
-        uses: actions/cache@v6.1.0
+        uses: actions/cache@v6
         with:
           path: ~/.sonar/cache
           key: sonar-${{ runner.os }}

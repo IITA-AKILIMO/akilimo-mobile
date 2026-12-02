@@ -38,11 +38,13 @@ jobs:
       # fails the build: the old run_number fallback was far below the live codes, so Play would have rejected it.
       - name: Read build number
         id: build_number
-        uses: masgeek/build-number-action@2.0.0
+        uses: masgeek/build-number-action@3.0.0
         with:
           base-url: ${{ vars.BUILD_NUMBER_URL }}
           app: akilimo
           operation: get
+          read-path: /v1/app-releases/{app}
+          increment-path: /v1/app-releases/{app}/update
 
       - name: Get build version
         id: get_version
