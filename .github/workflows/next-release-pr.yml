@@ -4,6 +4,8 @@ on:
   workflow_run:
     workflows: ["CI Checks"]
     types: [completed]
+    # The release PR is develop -> main, so only a passing push to develop matters
+    branches: [develop]
   workflow_dispatch:
 
 # One run at a time: runs queue so the release PR is never half-updated
