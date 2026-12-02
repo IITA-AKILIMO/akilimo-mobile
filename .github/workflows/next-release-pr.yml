@@ -46,7 +46,5 @@ jobs:
           assignee: ${{ github.actor }}
           target_branch: main
           label: release
-          old_string: "**Write you description here**"
-          body: "${{ github.event.head_commit.message }}"
-          new_string: "${{ github.event.head_commit.message }}"
+          template: .github/PULL_REQUEST_TEMPLATE/release.md
           get_diff: false
