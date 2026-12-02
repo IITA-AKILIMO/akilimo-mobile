@@ -1,11 +1,11 @@
 name: Build number smoke test
 
-# Checks on every push to develop that the build-number server and the action still work together,
+# Checks every week (and on demand) that the build-number server and the action still work together,
 # using the `demo` app so the real `akilimo` number is never touched.
 on:
   workflow_dispatch:
-  push:
-    branches: [develop]
+  schedule:
+    - cron: '0 6 * * 1'
 
 concurrency:
   group: build-number-smoke-test

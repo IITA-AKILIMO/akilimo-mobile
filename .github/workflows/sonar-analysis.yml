@@ -4,10 +4,6 @@ on:
   push:
     branches:
       - develop
-  pull_request:
-    branches:
-      - develop
-    types: [closed]
   workflow_dispatch:
 
 # One run at a time: a newer push to develop replaces a running analysis
@@ -23,7 +19,7 @@ jobs:
   sonar:
     runs-on: ubuntu-24.04
     name: SonarQube
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
+    timeout-minutes: 30
 
     steps:
       - name: Checkout the code
@@ -56,7 +52,9 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
-        run: ./gradlew sonar --no-configuration-cache --no-daemon -PMAPBOX_DOWNLOADS_TOKEN=${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
+          # settings.gradle.kts reads the Mapbox download token from the environment
+          MAPBOX_DOWNLOADS_TOKEN: ${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
+        run: ./gradlew sonar --no-configuration-cache --no-daemon
 
       - name: SonarQube Quality Gate check
         id: sonarqube-quality-gate-check
