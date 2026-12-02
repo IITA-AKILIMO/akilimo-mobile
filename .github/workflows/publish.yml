@@ -7,20 +7,8 @@ on:
         description: 'Release version tag'
         required: true
         type: string
-      track:
-        description: 'Play Store track. Beta only: production is reached with the Promote to production workflow'
-        required: true
-        type: choice
-        default: beta
-        options:
-          - beta
       dry_run:
-        description: 'Beta only: check the upload with gpc-action without releasing anything'
-        required: false
-        type: boolean
-        default: false
-      legacy_uploader:
-        description: 'Beta only: use r0adkll/upload-google-play instead of gpc-action'
+        description: 'Check the upload with gpc-action without releasing anything'
         required: false
         type: boolean
         default: false
@@ -34,7 +22,7 @@ on:
         type: string
 
 concurrency:
-  group: publish-playstore-${{ inputs.track }}
+  group: publish-playstore-beta
   cancel-in-progress: false
 
 permissions:
@@ -43,16 +31,19 @@ permissions:
 env:
   RELEASE_VERSION: ${{ inputs.version }}
 
-# Stages, each its own job; a later stage reads what an earlier one hands over (artifacts and `needs.<job>.outputs`):
-#   fetch -> upload -> finalize, with notify_failure and cleanup after a failure
+# Stages, each its own job; a later stage reads what an earlier one hands over (`needs.<job>.outputs`):
+#   upload -> finalize, with notify_failure and cleanup after a failure
+# Every upload goes to the beta track; production is reached with the Promote to production workflow.
 jobs:
   # ------------------------------------------------------------------
-  # Stage 1, fetch: get the signed build and notes from the GitHub Release
+  # Stage 1, upload: get the signed build from the GitHub Release and put it on the beta track
   # ------------------------------------------------------------------
-  fetch:
-    name: Fetch the release files
+  upload:
+    name: Upload to Google Play
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
+    outputs:
+      uploaded: ${{ steps.upload_beta.outcome == 'success' }}
     steps:
       - name: Download the signed bundle and APK
         id: download_build
@@ -94,35 +85,8 @@ jobs:
           done
           ls release/notes
 
-      - name: Hand the files to the upload stage
-        id: hand_over
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-files
-          path: release/
-          retention-days: 1
-
-  # ------------------------------------------------------------------
-  # Stage 2, upload: put the bundle on the beta track
-  # ------------------------------------------------------------------
-  upload:
-    name: Upload to Google Play
-    needs: fetch
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    outputs:
-      uploaded: ${{ steps.upload_beta.outcome == 'success' || steps.upload_beta_legacy.outcome == 'success' }}
-    steps:
-      - name: Get the files from the fetch stage
-        id: get_files
-        uses: actions/download-artifact@v8
-        with:
-          name: release-files
-          path: release
-
       # Pinned to the v1.1.8 tag; the action runs the gpc CLI, pinned to gpc-version below.
       - name: Upload Beta Release (gpc-action)
-        if: inputs.track == 'beta' && !inputs.legacy_uploader
         id: upload_beta
         uses: yasserstudio/gpc-action@v1.1.8
         with:
@@ -136,21 +100,8 @@ jobs:
           gpc-version: 1.2.0
           preflight: false
 
-      # Fallback while gpc-action is trialled: tick "legacy_uploader" when dispatching.
-      - name: Upload Beta Release (legacy)
-        if: inputs.track == 'beta' && inputs.legacy_uploader
-        id: upload_beta_legacy
-        uses: r0adkll/upload-google-play@v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
-          packageName: ${{ vars.APP_PACKAGE }}
-          releaseFiles: release/akilimo-release.aab
-          tracks: beta
-          status: completed
-          whatsNewDirectory: release/distribution/whatsnew
-
   # ------------------------------------------------------------------
-  # Stage 3, finalize: runs only after a real upload reached Play
+  # Stage 2, finalize: runs only after a real upload reached Play
   # ------------------------------------------------------------------
   finalize:
     name: Finalize the release
@@ -195,7 +146,7 @@ jobs:
             {
               "event": "playstore_upload",
               "status": "success",
-              "track": "${{ inputs.track }}",
+              "track": "beta",
               "tag": "${{ env.RELEASE_VERSION }}",
               "chat_id": "${{ vars.TELEGRAM_CHAT_ID }}",
               "telegram_message_id": "${{ inputs.telegram_message_id }}",
@@ -210,7 +161,7 @@ jobs:
   # ------------------------------------------------------------------
   notify_failure:
     name: Send failure notification
-    needs: [fetch, upload, finalize]
+    needs: [upload, finalize]
     if: failure()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -225,7 +176,7 @@ jobs:
             {
               "event": "playstore_upload",
               "status": "failed",
-              "track": "${{ inputs.track }}",
+              "track": "beta",
               "tag": "${{ env.RELEASE_VERSION }}",
               "chat_id": "${{ vars.TELEGRAM_CHAT_ID }}",
               "telegram_message_id": "${{ inputs.telegram_message_id }}",
@@ -233,18 +184,18 @@ jobs:
               "run_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             }
 
-  # Only when nothing reached Play (the fetch or upload stage failed). Once an upload succeeded, a later failure (counter
+  # Only when nothing reached Play (the upload stage failed). Once an upload succeeded, a later failure (counter
   # bump, webhook) must keep the release and tag: they hold the signed AAB that is now live, and are needed to re-run the rest.
   cleanup:
     name: Remove the release
-    needs: [fetch, upload]
-    if: >
-      always() && !inputs.dry_run && (needs.fetch.result == 'failure' || needs.upload.result == 'failure')
+    needs: upload
+    if: always() && !inputs.dry_run && needs.upload.result == 'failure'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Cleanup release on failure
         id: cleanup_release
-        run: gh release delete "${{ inputs.version }}" --repo "${{ github.repository }}" --yes --cleanup-tag || true
+        run: gh release delete "$VERSION" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}

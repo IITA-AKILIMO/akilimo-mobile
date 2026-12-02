@@ -42,14 +42,14 @@ env:
   MAPBOX_DOWNLOADS_TOKEN: ${{ secrets.MAPBOX_DOWNLOADS_TOKEN }}
 
 # Stages, each its own job; a later stage reads what an earlier one hands over through `needs.<job>.outputs`:
-#   prepare -> verify -> report / remember -> gate
+#   prepare -> verify -> gate
 jobs:
   # ------------------------------------------------------------------
   # Stage 1, prepare: decide whether this source still needs checking
   # ------------------------------------------------------------------
   # Skip the later stages when this exact source tree already passed. The key is a hash of the files the checks read, so a
   # re-run, a merge commit or a change outside those files on top of tested code is a hit. The marker is saved only after a
-  # full pass (stage 4), so a failed run is never skipped. Gradle's own build cache still speeds up misses.
+  # full pass (the last step of verify), so a failed run is never skipped. Gradle's own build cache still speeds up misses.
   prepare:
     name: Prepare
     runs-on: ubuntu-24.04
@@ -59,7 +59,6 @@ jobs:
       source_key: ${{ steps.earlier_pass.outputs.cache-primary-key }}
     steps:
       - name: Check out the code
-        id: checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
@@ -73,7 +72,6 @@ jobs:
           key: ci-passed-${{ hashFiles('app/src/**', 'app/schemas/**', 'app/*.xml', 'app/*.yml', 'app/*.pro', 'app/*.json', '**/*.gradle*', 'gradle.properties', 'gradle/**', '.github/workflows/unit-test.yml') }}
 
       - name: Note the decision
-        id: decision
         env:
           SKIP: ${{ steps.earlier_pass.outputs.cache-hit }}
         run: |
@@ -84,7 +82,7 @@ jobs:
           fi
 
   # ------------------------------------------------------------------
-  # Stage 2, verify: unit tests, lint and detekt in one Gradle run
+  # Stage 2, verify: unit tests, lint and detekt in one Gradle run, then the report and the pass marker
   # ------------------------------------------------------------------
   verify:
     name: Verify
@@ -94,37 +92,31 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out the code
-        id: checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Set up Java
-        id: setup_java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
       - name: Set up Gradle
-        id: setup_gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Make gradlew executable
-        id: gradlew_exec
         run: chmod +x ./gradlew
 
       # --continue: a failing test must not stop lint and detekt from running, so one run reports everything that is wrong.
       # The Mapbox token comes from the environment (settings.gradle.kts reads it), not from -P on the command line.
       - name: Run unit tests, lint & detekt
-        id: checks
         run: ./gradlew testDebugUnitTest lintDebug detekt --continue --build-cache
 
       # Plain git instead of tj-actions/verify-changed-files (compromised in 2025). Runs even when the checks above failed.
       - name: Fail on Room schema drift
-        id: schema_drift
         if: always()
         run: |
           if [ -n "$(git status --porcelain -- app/schemas)" ]; then
@@ -133,9 +125,8 @@ jobs:
             exit 1
           fi
 
-      # The reports go to the later stages and to the run page as artifacts.
+      # The reports are kept as artifacts on the run page.
       - name: Upload test results
-        id: upload_tests
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -146,7 +137,6 @@ jobs:
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
       - name: Upload lint report
-        id: upload_lint
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -155,7 +145,6 @@ jobs:
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
       - name: Upload detekt report
-        id: upload_detekt
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -163,39 +152,15 @@ jobs:
           path: app/build/reports/detekt/
           retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
 
-  # ------------------------------------------------------------------
-  # Stage 3, report: summarise the test results from the verify stage
-  # ------------------------------------------------------------------
-  report:
-    name: Report
-    needs: verify
-    if: always() && needs.verify.result != 'skipped'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Download the test results
-        id: download_tests
-        uses: actions/download-artifact@v8
-        with:
-          name: unit-test-results
-          path: results
-
+      # Summarise straight from the report files; no second job or artifact download is needed.
       - name: Summarise the test results
         id: test_summary
+        if: always()
         uses: test-summary/action@v2.6
         with:
-          paths: results/**/test-results/testDebugUnitTest/*.xml
+          paths: app/build/test-results/testDebugUnitTest/*.xml
 
-  # ------------------------------------------------------------------
-  # Stage 4, remember: record the pass under the key prepare computed
-  # ------------------------------------------------------------------
-  remember:
-    name: Remember the pass
-    needs: [prepare, verify]
-    if: needs.verify.result == 'success'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
+      # Reached only when every step above passed, so a failed run is never remembered as a pass.
       - name: Write the pass marker
         id: write_marker
         run: mkdir -p .ci-passed && date -u > .ci-passed/passed-at.txt
@@ -208,13 +173,13 @@ jobs:
           key: ${{ needs.prepare.outputs.source_key }}
 
   # ------------------------------------------------------------------
-  # Gate: the single check that branch protection requires
+  # Stage 3, gate: the single check that branch protection requires
   # ------------------------------------------------------------------
   # Always runs, so the required check is reported whether the stages ran, were skipped or failed. Keep this job name: it is
   # the name the branch rule waits for.
   gate:
     name: Unit tests, Lint & Detekt
-    needs: [prepare, verify, report, remember]
+    needs: [prepare, verify]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
