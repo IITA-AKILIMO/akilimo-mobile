@@ -21,6 +21,9 @@ import com.akilimo.mobile.enums.EnumUseCase
 import com.akilimo.mobile.data.account.AccountSessionStore
 import com.akilimo.mobile.network.AkilimoApi
 import com.akilimo.mobile.network.dto.RecommendationResponse
+import com.akilimo.mobile.network.dto.RecommendationPollResponse
+import com.akilimo.mobile.network.dto.parsePollResponse
+import com.akilimo.mobile.data.PendingRecommendation
 import com.akilimo.mobile.network.request.RecommendationRequest
 import com.akilimo.mobile.repos.account.SavedAdviceRepo
 import com.akilimo.mobile.network.ApiClient
@@ -76,7 +79,12 @@ class GetRecommendationViewModel @Inject constructor(
             val kind: ErrorKind = ErrorKind.UNKNOWN,
             /** The API's error body as sent (JSON or text), shown formatted under the details. */
             val technicalBody: String? = null,
+            /** A sentence from the API, already in the farmer's language; shown instead of [messageRes] when set. */
+            val messageText: String? = null,
         ) : UiState
+
+        /** The API queued the request (compute service down); [message] is its sentence, or null for the app's own. */
+        data class Queued(val message: String? = null) : UiState
 
         /** Why advice could not be shown; the screen picks a calm icon, title and action for each. */
         enum class ErrorKind { OUTSIDE_COVERAGE, OFFLINE, BUSY, INPUT, PROFILE, NO_ADVICE, UNKNOWN }
@@ -119,10 +127,20 @@ class GetRecommendationViewModel @Inject constructor(
         loadRecommendation(useCase)
     }
 
+    /** Asks for the result of the request queued for [useCase] (the "Check now" button), if one is pending. */
+    fun checkQueued(useCase: EnumUseCase) {
+        if (_uiState.value is UiState.Loading) return
+        loadRecommendation(useCase)
+    }
+
     private fun loadRecommendation(useCase: EnumUseCase) =
         viewModelScope.launch {
             _uiState.value = UiState.Loading
             try {
+                // A request queued earlier for this use case is asked for before a new one is sent
+                val pending = appSettings.pendingRecommendations().firstOrNull { it.useCase == useCase.name }
+                if (pending != null && pollPending(pending, useCase)) return@launch
+
                 val builder = RecommendationBuilder(database, appSettings, useCase)
                 val payload = builder.build() ?: run {
                     // The only reason build() returns null is a missing farmer profile
@@ -161,6 +179,12 @@ class GetRecommendationViewModel @Inject constructor(
                     // The body can be read once: keep the text for the technical details and parse it for the kind
                     val rawBody = runCatching { result.errorBody()?.string() }.getOrNull()
                     val errorBody = parseApiError(rawBody)
+                    if (result.code() == HTTP_UNAVAILABLE && errorBody?.isQueued == true) {
+                        // Not an error: the request is queued and the farmer is told by push when it is ready
+                        appSettings.addPendingRecommendation(PendingRecommendation(errorBody.requestId.orEmpty(), useCase.name))
+                        _uiState.value = UiState.Queued(errorBody.message?.takeIf { it.isNotBlank() })
+                        return@launch
+                    }
                     val outsideCoverage = errorBody?.isOutsideCoverage == true
                     val codeMessage = errorMessageForCode(errorBody?.code)
                     val kind = if (outsideCoverage) {
@@ -188,6 +212,59 @@ class GetRecommendationViewModel @Inject constructor(
                 }
             }
         }
+
+    /**
+     * Fetches a queued request's result and sets the state. Returns false when the API does not know the request
+     * (it is forgotten and a new one is sent); true when the state is set. A network failure keeps the request tracked.
+     */
+    private suspend fun pollPending(pending: PendingRecommendation, useCase: EnumUseCase): Boolean {
+        val base = AppConfig.resolveBaseUrlFor(context, EnumServiceType.AKILIMO)
+        val client = ApiClient.createService<AkilimoApi>(context, base, bearerToken = { accountSession.token })
+        val result = try {
+            client.getRecommendation(pending.requestId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            _uiState.value = failure(UiState.ErrorKind.OFFLINE, R.string.error_rec_network, e.technicalDetail(), cause = e)
+            return true
+        }
+        if (result.code() == HTTP_NOT_FOUND) {
+            appSettings.removePendingRecommendation(pending.requestId)
+            return false
+        }
+        val raw = runCatching { (if (result.isSuccessful) result.body() else result.errorBody())?.string() }.getOrNull()
+        val poll = parsePollResponse(raw)
+        val finished = poll?.toRecommendationResponse(pending.requestId)
+        when {
+            finished != null -> {
+                appSettings.removePendingRecommendation(pending.requestId)
+                _uiState.value = UiState.Success(
+                    title = finished.data.recType,
+                    description = finished.data.recommendation,
+                    savedToAccount = keepInAccount(useCase, finished),
+                    reportLinks = finished.report.downloadLinks(base),
+                )
+            }
+
+            poll?.isFailed == true -> {
+                appSettings.removePendingRecommendation(pending.requestId)
+                _uiState.value = UiState.Error(
+                    messageRes = R.string.error_rec_unknown,
+                    kind = UiState.ErrorKind.UNKNOWN,
+                    messageText = poll.message?.takeIf { it.isNotBlank() },
+                )
+            }
+
+            result.isSuccessful || poll?.status == STATUS_QUEUED -> _uiState.value = UiState.Queued()
+            else -> _uiState.value = failure(
+                errorKindForHttpCode(result.code()),
+                errorMessageForHttpCode(result.code()),
+                result.technicalDetail(),
+                status = result.code(),
+            )
+        }
+        return true
+    }
 
     /**
      * Builds the error state and sends a copy to Sentry. The Sentry reference is added to the technical details, so
@@ -236,6 +313,20 @@ class GetRecommendationViewModel @Inject constructor(
         return true
     }
 
+    private suspend fun keepInAccount(useCase: EnumUseCase, resp: RecommendationResponse): Boolean {
+        val session = accountSession.session.value ?: return false
+        if (session.consentRequired) return false
+        // The country is not known here; the server already saved the advice for the account
+        savedAdvice.saveComputed(
+            requestId = resp.requestId,
+            useCase = useCase.name,
+            countryCode = null,
+            recType = resp.data.recType,
+            recommendation = resp.data.recommendation,
+        )
+        return true
+    }
+
     /** True while a farmer is signed in, so the screen can say the advice is saved or offer to save it. */
     val signedIn: StateFlow<Boolean> = accountSession.session
         .map { it != null && !it.consentRequired }
@@ -277,6 +368,9 @@ class GetRecommendationViewModel @Inject constructor(
 
     companion object {
         private const val STOP_TIMEOUT_MS = 5_000L
+        private const val HTTP_UNAVAILABLE = 503
+        private const val HTTP_NOT_FOUND = 404
+        private const val STATUS_QUEUED = "queued"
         private const val HTTP_BAD_REQUEST = 400
         private const val HTTP_UNPROCESSABLE = 422
         private const val HTTP_TIMEOUT = 408
