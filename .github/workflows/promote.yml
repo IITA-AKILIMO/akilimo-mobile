@@ -43,50 +43,27 @@ jobs:
 
     steps:
       # Read the current release state across all tracks.
-      # gpc-action cannot be used for this: it only exposes a JSON *object* as its `result` output, and
-      # `gpc releases status --output json` prints a JSON *array*, so `result` was always empty. Run the
-      # same pinned, checksum-verified gpc binary directly and keep its output in a file.
       - name: Inspect release state
         id: release-state
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GPC_VERSION: 1.2.0
-          GPC_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
-          GPC_APP: ${{ vars.APP_PACKAGE }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          tools="$RUNNER_TEMP/gpc"
-          mkdir -p "$tools"
-          gh release download "v$GPC_VERSION" --repo yasserstudio/gpc \
-            --pattern gpc-linux-x64 --pattern checksums.txt --dir "$tools"
-          (cd "$tools" && grep ' gpc-linux-x64$' checksums.txt | sha256sum -c -)
-          chmod +x "$tools/gpc-linux-x64"
-
-          # Keep gpc's own config (and any credentials it caches) inside the runner temp folder
-          export XDG_CONFIG_HOME="$RUNNER_TEMP/gpc-config"
-          mkdir -p "$XDG_CONFIG_HOME"
-
-          "$tools/gpc-linux-x64" releases status --output json > "$RUNNER_TEMP/release-status.json"
-
-          # Fail here, with a clear message, if the answer is not JSON
-          jq -e 'type == "array" or type == "object"' "$RUNNER_TEMP/release-status.json" > /dev/null
-          echo "path=$RUNNER_TEMP/release-status.json" >> "$GITHUB_OUTPUT"
+        uses: yasserstudio/gpc-action@v1.1.8
+        with:
+          service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          package-name: ${{ vars.APP_PACKAGE }}
+          args: releases status --output json
+          gpc-version: 1.2.0
 
       # Determine whether promotion is necessary.
       - name: Determine promotion state
         id: check
         env:
-          RELEASE_STATUS_FILE: ${{ steps.release-state.outputs.path }}
+          RELEASE_STATUS: ${{ steps.release-state.outputs.result }}
           VERSION_CODE: ${{ inputs.version_code }}
         shell: bash
         run: |
           set -euo pipefail
 
-          # gpc 1.2.0 prints an array of {track, status, versionCodes, ...}; accept a {data: {releases: [...]}}
-          # wrapper too, in case a later gpc adds one.
-          releases=$(jq -ce 'if type == "array" then . else .data.releases end' "$RELEASE_STATUS_FILE")
+          # Extract releases from the documented GPC JSON response.
+          releases=$(jq -ce '.data.releases' <<< "$RELEASE_STATUS")
 
           # Check whether the requested version is already in production.
           production_status=$(jq -r --arg version "$VERSION_CODE" '
