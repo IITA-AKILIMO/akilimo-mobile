@@ -1,26 +1,33 @@
+
 name: Promote to production
 
-# Moves the release that is live on the beta track to production, as a staged rollout. It never uploads a
-# bundle: farmers get the exact build the beta testers ran. Run it by hand after the beta has soaked.
+# Promotes the beta release to production as a staged rollout.
+# Never uploads a bundle: production receives the exact build tested on beta.
+# Automatically skips promotion when the requested version is already live.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release tag being promoted, for example 34.1.0'
+        description: 'GitHub release tag to finalize (e.g. 34.1.0)'
         required: true
         type: string
       version_code:
-        description: 'Version code of the beta release being promoted (shown in Play Console, App bundle explorer)'
+        description: 'Android version code to publish as the latest supported app version'
         required: true
         type: number
       rollout:
-        description: 'Staged rollout percentage for production'
+        description: 'Percentage of production users eligible for the staged rollout'
         required: true
         type: choice
         default: '10'
         options: ['1', '5', '10', '20', '50', '100']
+      skip_promotion:
+        description: 'Skip Play Store promotion only if this version is already live in production; continue with the API update and GitHub Release finalization'
+        required: false
+        type: boolean
+        default: false
       dry_run:
-        description: 'Check the promotion with gpc without changing production'
+        description: 'Validate the Play Store promotion without applying changes or updating the API and GitHub Release'
         required: false
         type: boolean
         default: true
@@ -30,17 +37,95 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write # publish the GitHub Release once the build is on production
+  contents: write
 
 jobs:
   promote:
     name: Promote beta to production
     runs-on: ubuntu-24.04
-    # Add required reviewers to the "production" environment (Settings > Environments) to gate this job.
+    # Add required reviewers to the production environment.
     environment: production
+
     steps:
+      # Inspect the current production and beta releases before making changes.
+      - name: Check existing release
+        id: release-state
+        uses: yasserstudio/gpc-action@v1.1.8
+        with:
+          service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          package-name: ${{ vars.APP_PACKAGE }}
+          args: releases status --json
+          gpc-version: 1.2.0
+
+      - name: Determine release state
+        id: check
+        env:
+          RELEASE_STATUS: ${{ steps.release-state.outputs.result }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Check whether the requested version is already live on production.
+          already_in_production=$(jq -r --arg version "$VERSION_CODE" '
+            [
+              .. | objects
+              | select(.track? == "production")
+              | .releases[]?
+              | select(.status == "inProgress" or .status == "completed")
+              | .versionCodes[]?
+              | tostring
+            ] | index($version) != null
+          ' <<< "$RELEASE_STATUS")
+
+          # Detect a halted production release to avoid silently treating
+          # an unavailable release as successfully promoted.
+          halted_in_production=$(jq -r --arg version "$VERSION_CODE" '
+            [
+              .. | objects
+              | select(.track? == "production")
+              | .releases[]?
+              | select(.status == "halted")
+              | .versionCodes[]?
+              | tostring
+            ] | index($version) != null
+          ' <<< "$RELEASE_STATUS")
+
+          # Check that the requested version exists on beta before promotion.
+          on_beta=$(jq -r --arg version "$VERSION_CODE" '
+            [
+              .. | objects
+              | select(.track? == "beta")
+              | .releases[]?
+              | .versionCodes[]?
+              | tostring
+            ] | index($version) != null
+          ' <<< "$RELEASE_STATUS")
+
+          echo "already_in_production=$already_in_production" >> "$GITHUB_OUTPUT"
+          echo "halted_in_production=$halted_in_production" >> "$GITHUB_OUTPUT"
+          echo "on_beta=$on_beta" >> "$GITHUB_OUTPUT"
+
+          if [[ "$halted_in_production" == "true" ]]; then
+            echo "::error::Version $VERSION_CODE has a halted production release. Investigate it in Play Console before proceeding."
+            exit 1
+          fi
+
+          if [[ "$already_in_production" == "true" ]]; then
+            echo "::notice::Version $VERSION_CODE is already on production. Promotion will be skipped."
+          elif [[ "$on_beta" == "true" ]]; then
+            echo "::notice::Version $VERSION_CODE exists on beta and is eligible for promotion."
+          elif [[ "${{ inputs.skip_promotion }}" != "true" ]]; then
+            echo "::error::Version $VERSION_CODE was not found on beta or active production. Refusing to promote."
+            exit 1
+          else
+            echo "::warning::Promotion was manually skipped. The workflow will proceed with downstream updates."
+          fi
+
+      # Promote only when the requested version is not already live.
       - name: Promote beta to production
         id: promote
+        if: ${{ !inputs.skip_promotion && steps.check.outputs.already_in_production != 'true' }}
         uses: yasserstudio/gpc-action@v1.1.8
         with:
           service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
@@ -48,8 +133,8 @@ jobs:
           args: releases promote --from beta --to production --rollout ${{ inputs.rollout }}${{ inputs.dry_run && ' --dry-run' || '' }}
           gpc-version: 1.2.0
 
-      # Installed apps are told to update only now that the build is on production, not when it reached beta.
-      # Only `latest` is raised; forcing an update (`min_supported`) stays a deliberate admin call.
+      # Update the supported app version only after a successful promotion,
+      # or when promotion was intentionally skipped because it is already live.
       - name: Raise latest version in the AKILIMO API
         if: ${{ !inputs.dry_run }}
         uses: fjogeleit/http-request-action@v2.0.1
@@ -60,7 +145,7 @@ jobs:
           contentType: application/json
           data: '{"platform": "android", "latest": ${{ inputs.version_code }}}'
 
-      # The pre-release (published while the build is on beta) becomes the final, latest release.
+      # Finalize the pre-release and mark it as the latest GitHub Release.
       - name: Make the GitHub Release final
         if: ${{ !inputs.dry_run }}
         uses: softprops/action-gh-release@v3.0.4
