@@ -21,6 +21,8 @@ data class MessageDto(
     @param:Json(name = "title") val title: String? = null,
     @param:Json(name = "body") val body: String? = null,
     @param:Json(name = "target") val target: String? = null,
+    /** Set when the message announces a queued recommendation that finished; null for other messages. */
+    @param:Json(name = "request_id") val requestId: String? = null,
     /** ISO 8601 server time; also the cursor for the next sync. */
     @param:Json(name = "created_at") val createdAt: String? = null,
 ) {
