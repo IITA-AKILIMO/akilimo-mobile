@@ -52,6 +52,47 @@ jobs:
       production_status: ${{ steps.check.outputs.production_status }}
 
     steps:
+      # Prove the API key works before anything changes on Google Play. Promoting first and failing later
+      # at "Raise latest version" leaves production promoted but the app gate not updated (a 401 did exactly
+      # that). The key needs only the `app-versions:write` ability; a missing or wrong key answers 401, a
+      # key without the ability answers 403.
+      - name: Check AKILIMO API access
+        id: api-access
+        env:
+          API_URL: ${{ vars.AKILIMO_API_URL || 'https://api.akilimo.org' }}
+          API_KEY: ${{ secrets.AKILIMO_API_KEY }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$API_KEY" ]]; then
+            echo "::error::The AKILIMO_API_KEY secret is empty or not set in the production environment. Create a key with only the app-versions:write ability and store it there."
+            exit 1
+          fi
+
+          body="$RUNNER_TEMP/app-version.json"
+          status=$(curl -sS -o "$body" -w '%{http_code}' \
+            -H "X-Api-Key: $API_KEY" -H 'Accept: application/json' \
+            "$API_URL/v1/admin/app/version")
+
+          case "$status" in
+            200) ;;
+            401) echo "::error::The API rejected AKILIMO_API_KEY (401): it is wrong, revoked, inactive or expired. Replace the secret."; exit 1 ;;
+            403) echo "::error::AKILIMO_API_KEY works but lacks the app-versions:write ability (403). Add the ability to the key."; exit 1 ;;
+            *)   echo "::error::Unexpected answer $status from $API_URL/v1/admin/app/version."; exit 1 ;;
+          esac
+
+          current=$(jq -r '.data.android.latest // empty' "$body")
+          echo "current_latest=$current" >> "$GITHUB_OUTPUT"
+          echo "::notice::API access is fine. The API's latest Android version code is ${current:-unset}; promoting $VERSION_CODE."
+
+          # Never lower the gate: a version code below the current latest is almost certainly a typo
+          if [[ -n "$current" && "$VERSION_CODE" -lt "$current" ]]; then
+            echo "::error::version_code $VERSION_CODE is lower than the API's current latest ($current). Check the input."
+            exit 1
+          fi
+
       # Read the current release state across all tracks.
       # gpc-action cannot hand this over: its `result` output only keeps a JSON object, and
       # `gpc releases status --output json` prints a JSON array, so `result` is always empty.
