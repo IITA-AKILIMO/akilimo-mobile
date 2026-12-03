@@ -1,0 +1,38 @@
+{
+  "breakingInclude": [
+    ".kt",
+    ".kts"
+  ],
+  "breakingExclude": [
+    ".github/**",
+    ".md",
+    ".mdx",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".svg",
+    ".pdf",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".mp4",
+    ".lock",
+    "pnpm-lock.yaml",
+    "package-lock.json",
+    ".map",
+    ".snap",
+    ".log",
+    "**/test/**",
+    "scripts/**",
+    "*.py"
+  ],
+  "provider": "ollama-cloud",
+  "model": "gpt-oss:20b",
+  "host": "https://ollama.com"
+}
