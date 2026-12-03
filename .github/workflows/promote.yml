@@ -1,9 +1,10 @@
 
 name: Promote to production
 
-# Promotes the beta release to production as a staged rollout.
+# Promotes the release on beta to production as a staged rollout.
 # Never uploads a bundle: production receives the exact build tested on beta.
-# Automatically skips promotion when the requested version is already live.
+# Automatically skips promotion if the requested version is already in production.
+
 on:
   workflow_dispatch:
     inputs:
@@ -21,11 +22,6 @@ on:
         type: choice
         default: '10'
         options: ['1', '5', '10', '20', '50', '100']
-      skip_promotion:
-        description: 'Skip Play Store promotion only if this version is already live in production; continue with the API update and GitHub Release finalization'
-        required: false
-        type: boolean
-        default: false
       dry_run:
         description: 'Validate the Play Store promotion without applying changes or updating the API and GitHub Release'
         required: false
@@ -43,21 +39,21 @@ jobs:
   promote:
     name: Promote beta to production
     runs-on: ubuntu-24.04
-    # Add required reviewers to the production environment.
     environment: production
 
     steps:
-      # Inspect the current production and beta releases before making changes.
-      - name: Check existing release
+      # Read the current release state across all tracks.
+      - name: Inspect release state
         id: release-state
         uses: yasserstudio/gpc-action@v1.1.8
         with:
           service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
           package-name: ${{ vars.APP_PACKAGE }}
-          args: releases status --json
+          args: releases status --output json
           gpc-version: 1.2.0
 
-      - name: Determine release state
+      # Determine whether promotion is necessary.
+      - name: Determine promotion state
         id: check
         env:
           RELEASE_STATUS: ${{ steps.release-state.outputs.result }}
@@ -66,66 +62,65 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Check whether the requested version is already live on production.
-          already_in_production=$(jq -r --arg version "$VERSION_CODE" '
-            [
-              .. | objects
-              | select(.track? == "production")
-              | .releases[]?
-              | select(.status == "inProgress" or .status == "completed")
-              | .versionCodes[]?
-              | tostring
-            ] | index($version) != null
-          ' <<< "$RELEASE_STATUS")
+          # Extract releases from the documented GPC JSON response.
+          releases=$(jq -ce '.data.releases' <<< "$RELEASE_STATUS")
 
-          # Detect a halted production release to avoid silently treating
-          # an unavailable release as successfully promoted.
-          halted_in_production=$(jq -r --arg version "$VERSION_CODE" '
+          # Check whether the requested version is already in production.
+          production_status=$(jq -r --arg version "$VERSION_CODE" '
             [
-              .. | objects
-              | select(.track? == "production")
+              .[]
+              | select(.track == "production")
               | .releases[]?
-              | select(.status == "halted")
-              | .versionCodes[]?
-              | tostring
-            ] | index($version) != null
-          ' <<< "$RELEASE_STATUS")
+              | select(
+                  any(.versionCodes[]?; tostring == $version)
+                )
+              | .status
+            ] | unique | join(",")
+          ' <<< "$releases")
 
-          # Check that the requested version exists on beta before promotion.
+          # Check whether the requested version exists on beta.
           on_beta=$(jq -r --arg version "$VERSION_CODE" '
-            [
-              .. | objects
-              | select(.track? == "beta")
+            any(
+              .[]
+              | select(.track == "beta")
               | .releases[]?
-              | .versionCodes[]?
-              | tostring
-            ] | index($version) != null
-          ' <<< "$RELEASE_STATUS")
+              | .versionCodes[]?;
+              tostring == $version
+            )
+          ' <<< "$releases")
 
-          echo "already_in_production=$already_in_production" >> "$GITHUB_OUTPUT"
-          echo "halted_in_production=$halted_in_production" >> "$GITHUB_OUTPUT"
+          echo "production_status=$production_status" >> "$GITHUB_OUTPUT"
           echo "on_beta=$on_beta" >> "$GITHUB_OUTPUT"
 
-          if [[ "$halted_in_production" == "true" ]]; then
-            echo "::error::Version $VERSION_CODE has a halted production release. Investigate it in Play Console before proceeding."
-            exit 1
-          fi
+          case "$production_status" in
+            *halted*)
+              echo "::error::Version $VERSION_CODE has a halted production release. Resolve its state in Play Console before proceeding."
+              exit 1
+              ;;
+            *inProgress*|*completed*)
+              echo "already_in_production=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::Version $VERSION_CODE is already on production. Promotion will be skipped."
+              ;;
+            "")
+              echo "already_in_production=false" >> "$GITHUB_OUTPUT"
 
-          if [[ "$already_in_production" == "true" ]]; then
-            echo "::notice::Version $VERSION_CODE is already on production. Promotion will be skipped."
-          elif [[ "$on_beta" == "true" ]]; then
-            echo "::notice::Version $VERSION_CODE exists on beta and is eligible for promotion."
-          elif [[ "${{ inputs.skip_promotion }}" != "true" ]]; then
-            echo "::error::Version $VERSION_CODE was not found on beta or active production. Refusing to promote."
-            exit 1
-          else
-            echo "::warning::Promotion was manually skipped. The workflow will proceed with downstream updates."
-          fi
+              if [[ "$on_beta" != "true" ]]; then
+                echo "::error::Version $VERSION_CODE was not found on beta or production. Refusing to promote."
+                exit 1
+              fi
 
-      # Promote only when the requested version is not already live.
+              echo "::notice::Version $VERSION_CODE exists on beta and is eligible for promotion."
+              ;;
+            *)
+              echo "::error::Version $VERSION_CODE has an unexpected production release state: $production_status"
+              exit 1
+              ;;
+          esac
+
+      # Promote only when the requested version is not already in production.
       - name: Promote beta to production
         id: promote
-        if: ${{ !inputs.skip_promotion && steps.check.outputs.already_in_production != 'true' }}
+        if: ${{ steps.check.outputs.already_in_production == 'false' }}
         uses: yasserstudio/gpc-action@v1.1.8
         with:
           service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
@@ -133,8 +128,8 @@ jobs:
           args: releases promote --from beta --to production --rollout ${{ inputs.rollout }}${{ inputs.dry_run && ' --dry-run' || '' }}
           gpc-version: 1.2.0
 
-      # Update the supported app version only after a successful promotion,
-      # or when promotion was intentionally skipped because it is already live.
+      # Update the supported app version only after promotion succeeds,
+      # or when the requested version is already in production.
       - name: Raise latest version in the AKILIMO API
         if: ${{ !inputs.dry_run }}
         uses: fjogeleit/http-request-action@v2.0.1
