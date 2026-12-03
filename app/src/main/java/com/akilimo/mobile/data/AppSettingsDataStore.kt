@@ -88,6 +88,9 @@ private object Keys {
     val PUSH_DEVICE_TOKEN = stringPreferencesKey("pushDeviceFcmToken")
     val PUSH_DEVICE_DETAILS = stringPreferencesKey("pushDeviceDetails")
     val LAST_SYNC_FAILED_AT = longPreferencesKey("lastSyncFailedAt")
+
+    // Recommendations the API queued while the compute service was down, as "requestId|USE_CASE" entries
+    val PENDING_RECOMMENDATIONS = stringSetPreferencesKey("pendingRecommendations")
 }
 
 /** Reader-chosen text size for long-form advice, on top of the phone's own font scale. */
@@ -441,6 +444,39 @@ class AppSettingsDataStore @Inject constructor(
         dataStore.edit { prefs ->
             prefs[Keys.MESSAGE_AUDIENCE] = audience
             if (cursor != null) prefs[Keys.MESSAGE_CURSOR] = cursor else prefs.remove(Keys.MESSAGE_CURSOR)
+        }
+    }
+
+    /** Queued recommendations still waiting for a result (see [PendingRecommendation]). */
+    suspend fun pendingRecommendations(): List<PendingRecommendation> =
+        (dataStore.data.first()[Keys.PENDING_RECOMMENDATIONS] ?: emptySet()).mapNotNull(PendingRecommendation::decode)
+
+    suspend fun addPendingRecommendation(pending: PendingRecommendation) {
+        dataStore.edit { prefs ->
+            val current = prefs[Keys.PENDING_RECOMMENDATIONS] ?: emptySet()
+            // One queued request per use case: a newer one replaces the older
+            val kept = current.filterNot { PendingRecommendation.decode(it)?.useCase == pending.useCase }
+            prefs[Keys.PENDING_RECOMMENDATIONS] = (kept + pending.encode()).toSet()
+        }
+    }
+
+    suspend fun removePendingRecommendation(requestId: String) {
+        dataStore.edit { prefs ->
+            val current = prefs[Keys.PENDING_RECOMMENDATIONS] ?: return@edit
+            prefs[Keys.PENDING_RECOMMENDATIONS] = current.filterNot { PendingRecommendation.decode(it)?.requestId == requestId }.toSet()
+        }
+    }
+}
+
+/** A recommendation the API queued: [requestId] to ask for the result, [useCase] (EnumUseCase name) to show it under. */
+data class PendingRecommendation(val requestId: String, val useCase: String) {
+    fun encode(): String = "$requestId|$useCase"
+
+    companion object {
+        fun decode(raw: String): PendingRecommendation? {
+            val id = raw.substringBefore('|').takeIf { it.isNotBlank() } ?: return null
+            val useCase = raw.substringAfter('|', "").takeIf { it.isNotBlank() } ?: return null
+            return PendingRecommendation(id, useCase)
         }
     }
 }
