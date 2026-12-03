@@ -1,5 +1,6 @@
 What's new:
 
-- Added a new feature to the fertilizer price sheet that clearly indicates whether prices are subsidized, including a descriptive note in English, Kinyarwanda, and Swahili.
-- Improved the Messages inbox with a pull-to-refresh feature, including a loading spinner and a timeout to ensure the app remains responsive.
-- Enhanced notifications so that tapping a message now opens the inbox directly and automatically refreshes the content.
+- Added support for recommendations that are queued while the service is down, automatically checking and showing the result when it’s ready
+- Improved notifications to tell you when a recommendation request is being processed and will appear later
+- Enabled the app to fetch completed queued recommendations without you needing to refresh
+- Fixed missing recommendation messages by handling server responses that indicate a request was queued
