@@ -21,7 +21,7 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 [bundle exec] fastlane android screenshots
 ```
 
-Capture Play Store screenshots on the connected device in one language: fastlane screenshots locale:sw
+Capture Play Store screenshots on the connected device in one language: fastlane screenshots locale:sw [app_id:com.akilimo.mobile]
 
 ### android update_release_notes
 
