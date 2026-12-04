@@ -11,7 +11,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -59,10 +63,19 @@ fun UseCaseScreen(
     val completions by completionVm.completions.collectAsStateWithLifecycle(initialValue = emptyMap())
     var showIncompleteDialog by rememberSaveable { mutableStateOf(false) }
 
-    // Build visible task list with completion statuses
-    val taskItems = tasks.map { task ->
-        val status = completions[task.name]?.stepStatus ?: EnumStepStatus.NOT_STARTED
-        task to status
+    // Re-check the saved answers each time the screen is shown again, e.g. after coming back from a step
+    var resumeCount by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumeCount++
+        onPauseOrDispose { }
+    }
+
+    // Visible task list: a stored COMPLETED only counts while the step's answer is still saved
+    val storedItems = tasks.map { task ->
+        task to (completions[task.name]?.stepStatus ?: EnumStepStatus.NOT_STARTED)
+    }
+    val taskItems by produceState(storedItems, tasks, completions, resumeCount) {
+        value = completionVm.resolveStatuses(tasks, completions)
     }
     // The recommendation request falls back to defaults for any step not answered, so
     // no step is strictly required. Instead of blocking, name the unfinished steps.
