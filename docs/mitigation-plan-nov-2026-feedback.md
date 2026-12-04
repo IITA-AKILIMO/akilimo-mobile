@@ -1,0 +1,116 @@
+# AKILIMO App: Mitigation Plan for Nov 2026 Tester Feedback (Nigeria and Tanzania)
+
+*IITA Internal Use*
+
+Source: "AKILIMO App Testing and User Feedback Report" (Nov 2026), 8 findings, 10 screenshots.
+Code references below are hypotheses from a first read of the repo. Each needs reproduction before a fix.
+
+## Summary
+
+| Pri | # | Finding | Likely cause (code) | Size |
+|---|---|---|---|---|
+| P0 | 6 | No recommendations: HTTP 503, "service unreachable" | Compute service outage (systemd refused restart). Queue fallback already added | S-M (service fix, verify fallback) |
+| P0 | 4 | Nigeria: app stops at "typical cassava yield" | Unconfirmed. See hypotheses below | M |
+| P1 | 5 | Foreign-country starch factories listed | `CassavaMarketViewModel` uses `factoryRepo.observeAll()` | S |
+| P1 | 3a | Urea and NPK 15:15:15 missing | Country fertilizer catalogue (API data and/or seed) | S-M |
+| P1 | 3b | "4 of 4 steps done" while steps incomplete | Step status rules / stale `AdviceCompletion` rows | M |
+| P1 | 8 | English and Kiswahili mixed | Missing or untranslated strings in `values-sw-rTZ`; server-supplied labels | M |
+| P2 | 7 | Language selection not at start | Add language step before Legal wizard | M |
+| P2 | 1 | Onboarding too long | Split wizard, mark optional fields | M |
+| P2 | 2 | Guest access unclear | Copy and flow change, plus verification | S |
+
+## P0 (release blockers)
+
+### 6. Recommendation generation fails (503)
+**Root cause (confirmed by the service owner):** the compute service was down during testing because systemd refused to restart it. The 503 was an outage, not an app or payload defect. A queue fallback for users was added in response (PRs #117 and #614).
+
+1. **Fix the service restart (backend).** Find why systemd refused the restart (likely the start-limit: `StartLimitBurst`/`StartLimitIntervalSec`, a failed dependency or a crash loop). Fix the root cause, set `Restart=on-failure` with sensible `RestartSec` and start limits, and test by killing the process.
+2. **Confirm the fallback reaches testers.** Verify the queued-compute build (#614) is in the build testers use. Test with the service stopped: inputs are kept, the request is queued, the user is told plainly that results will arrive later, and the result is delivered when the service returns (`GetRecommendationViewModel`, `GetRecommendationScreen`).
+3. **Monitoring.** Add an uptime check and alert on the compute endpoint, so the team sees an outage before testers do. Alert on the queue backlog too.
+4. **Re-run the original failed journeys** in NG and TZ against the recovered service.
+5. **Exit criteria.** A recommendation is generated for every use case in both NG and TZ, with and without a simulated outage. Agronomists then validate outputs (the report notes accuracy was never assessed).
+
+### 4. Yield question halts progress (Nigeria)
+**Most likely cause (found in code):** older builds saved an `R.drawable` ID in `cassava_yields.image_res`. Drawable IDs change on every build, so after an app update the screen loaded a wrong or missing resource and crashed with `Resources.NotFoundException` as soon as the yield list rendered. The fix (`CassavaYieldScreen` now maps `sortOrder` to a drawable and never reads `imageRes`) landed on 2026-11-30 in commits `7d794715` / `4ff6a16e` (PRs #600, #599). Testers used an older build, which fits.
+
+To close: confirm the fix is in the build you ship (`git tag --contains` shows 34.0.0 and 35.0.0), then test upgrading from a pre-fix build with existing yield rows to the fixed build on a Nigeria profile.
+
+Other hypotheses, if the upgrade test does not reproduce it (`CassavaYieldScreen`, `CassavaYieldViewModel`):
+- `loadData` returns silently when the user profile is missing, leaving an empty list and a dead-end screen.
+- The first-run seed path (`seedRequest` → `seedYields` → `saveAll`) may loop or fail if `saveAll` throws. There is no try/catch, so an exception would crash the app.
+- `saveSelection` falls back to `error("No profile for current user")`, which is only caught and shown as a snackbar.
+- Nigeria-specific: check the area unit (`EnumAreaUnit`) and the `amountLabelRes` mapping for NG users.
+
+Steps:
+1. Get the supporting video and Sentry events for the test dates (the code already calls `Sentry.captureException`).
+2. Reproduce with a Nigeria profile on a fresh install, then on an upgraded install (old `CassavaYield.imageRes` rows are noted in the code comment).
+3. Fix, then add a ViewModel unit test for the failing path (empty profile, empty table, seed failure).
+4. Exit criteria: select, save and continue to the next step with no interruption, on fresh and upgraded installs.
+
+## P1 (correctness)
+
+### 5. Starch factories not filtered by country
+- **Confirmed in code.** `StarchFactoryWorker` fetches every factory with no country filter and stores all of them. `CassavaMarketViewModel` then collects `factoryRepo.observeAll()` (line ~106), so every country's factories are shown. `observeByCountry` already exists in the repo and DAO (`country_code`, active only, sorted).
+- Fix: use `observeByCountry(user.enumCountry.code)` and re-collect when the profile country changes.
+- Check that `StarchFactory.countryCode` values are stored in the same format the query expects (for example "NG" vs "Nigeria").
+- Test: ViewModel test with NG and TZ factories. Change country and confirm the list changes.
+
+### 3a. Missing fertilisers (Urea, NPK 15:15:15)
+- The list is `fertilizerRepo.observeByCountry(country)`, so the data is missing or mis-tagged for the country. This is not a UI issue.
+- App side checked: `getFertilizers` fetches everything unfiltered and the screen filters by country, so the app is not dropping them. Also check the CIM/CIS flows, which filter by availability flags.
+- Steps: compare the API fertiliser catalogue for NG and TZ against the agronomy team's list. Fix the data at source (API and seed), and check the app's refresh worker picks up changes (`DataRefresher`).
+- Needs from agronomy: the approved fertiliser list per country.
+
+### 3b. Progress shows complete when it is not
+- `FertilizerViewModel.getStepStatus()` marks COMPLETED if any fertiliser is selected. Completion is also set unconditionally by `completeTask()` on navigate-back (`NavExtensions`), and `UseCaseScreen` simply counts rows with status COMPLETED, so a screen that is left without valid input can still show "done". Nothing re-checks completion when data is later cleared.
+- Audit every use-case screen for the rule "complete only when the required input is saved". Handle cleared and edited inputs by reverting to IN_PROGRESS.
+- Check the header count in `UseCaseScreen`, which counts COMPLETED rows. Stale `AdviceCompletion` rows from earlier sessions or other use cases may inflate it.
+- Test: unit tests per task for incomplete, complete, then cleared.
+
+### 8. Mixed English and Kiswahili
+- **Confirmed in code.** A key-by-key comparison of `values/` against `values-sw-rTZ/` shows large gaps: no Kiswahili file at all for `strings_account`, `strings_hub`, `strings_components`, `strings_notifications` and `strings_update`; `strings_onboarding` is missing 39 of 67 keys; `strings_usecases` 81 of 243; `strings.xml` 19 of 34. Missing keys fall back to English, which is exactly the mixed journey testers saw. (Some keys may be non-translatable; confirm per key.)
+- Steps: translate the missing keys, review existing translations, and find hard-coded strings in Kotlin.
+- Server-supplied text (fertiliser names, factory names, error messages) is a separate source. Decide which fields the API must localise.
+- Add a CI check (lint `MissingTranslation` as error, plus a script) so gaps fail the build.
+
+## P2 (accessibility)
+
+### 7. Language selection first
+- Add a language step before `LegalWizardRoute` content in the first-run flow, using the existing BCP-47 write to `AppSettingsDataStore` before `AppCompatDelegate.setApplicationLocales()`.
+- Keep a visible way to change language later (Settings).
+
+### 1. Simplify onboarding
+- Shorten the disclaimer and show it in steps. Link to full terms instead of showing them inline.
+- Label required and optional profile fields. Move optional ones after first recommendation or into Profile.
+- Add icons and audio or illustration support for low-literacy users (later phase, needs design input).
+
+### 2. Guest access
+- Make "Continue without signing in" the primary action. State plainly what signing in adds (saved advice).
+- Verify the full recommendation flow works as a guest. Evaluate phone-number or other sign-in options for users without email (needs product and API decision).
+
+## Sequencing
+
+1. **Week 1:** P0 triage (backend 503 and yield crash reproduction), plus the quick fix for #5.
+2. **Week 2:** #4 fix, #3a data fix, #3b rules, #8 translation audit and CI check.
+3. **Week 3:** #7, #1, #2. Full end-to-end regression in EN and SW, NG and TZ, guest and signed-in.
+4. **Then:** agronomy validation of outputs, followed by farmer and extension-agent retest.
+
+## Verification matrix (before re-testing with users)
+
+| Journey | NG | TZ |
+|---|---|---|
+| Fresh install, onboarding in own words | ✔ | ✔ |
+| Guest: every use case to recommendation | ✔ | ✔ |
+| Signed-in: same | ✔ | ✔ |
+| English and Kiswahili, no mixed strings | ✔ | ✔ |
+| Failed request: inputs kept, retry works (airplane mode, forced 503) | ✔ | ✔ |
+| Factories and fertilisers match country | ✔ | ✔ |
+| Progress count matches real completion | ✔ | ✔ |
+
+## Open questions / dependencies
+
+- Why exactly did systemd refuse to restart the compute service, and is that fixed? (The outage itself is confirmed.)
+- Which app build did testers use: did it include the queue fallback?
+- Supporting video and exact app version and build used by testers.
+- Agronomy-approved fertiliser list per country.
+- Decision on alternative sign-in for users without email.
