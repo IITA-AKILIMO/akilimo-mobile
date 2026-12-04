@@ -233,7 +233,7 @@ fun OnboardingScreen(
                         suggestedPhoneRegions = viewModel.suggestedPhoneRegions,
                         onEvent = viewModel::onEvent,
                         section = sectionModifier,
-                        showRecommendationLanguage = state.isEditMode,
+                        showOptionalFields = state.isEditMode,
                     )
 
                     OnboardingStep.FARM_LOCATION ->
@@ -333,7 +333,7 @@ internal fun BioDataSection(
     suggestedPhoneRegions: List<String>,
     onEvent: OnEvent,
     section: (OnboardingSection) -> Modifier,
-    showRecommendationLanguage: Boolean = true,
+    showOptionalFields: Boolean = true,
 ) {
     BioDataStep(
         firstName = state.firstName,
@@ -350,7 +350,7 @@ internal fun BioDataSection(
         errors = state.errors,
         onEvent = onEvent,
         modifier = section(OnboardingSection.BIO_DATA),
-        showRecommendationLanguage = showRecommendationLanguage,
+        showOptionalFields = showOptionalFields,
     )
 }
 

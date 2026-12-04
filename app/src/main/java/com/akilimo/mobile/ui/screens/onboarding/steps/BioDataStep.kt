@@ -3,6 +3,7 @@ package com.akilimo.mobile.ui.screens.onboarding.steps
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,9 +17,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.akilimo.mobile.R
-import com.akilimo.mobile.ui.components.compose.AkilimoDropdown
 import com.akilimo.mobile.ui.components.compose.AkilimoTextField
 import com.akilimo.mobile.ui.components.compose.PhoneNumberField
+import com.akilimo.mobile.ui.components.compose.RadioButtonRow
+import com.akilimo.mobile.ui.components.compose.SegmentedTabRow
+import com.akilimo.mobile.ui.theme.AkilimoSpacing
 import com.akilimo.mobile.ui.viewmodels.OnboardingViewModel
 import com.akilimo.mobile.utils.PhoneCountry
 
@@ -38,7 +41,7 @@ fun BioDataStep(
     errors: Map<String, String>,
     onEvent: (OnboardingViewModel.Event) -> Unit,
     modifier: Modifier = Modifier,
-    showRecommendationLanguage: Boolean = true,
+    showOptionalFields: Boolean = true,
 ) {
     val context = LocalContext.current
     val genderOptions = remember {
@@ -92,52 +95,79 @@ fun BioDataStep(
             error = errors["lastName"],
             keyboardOptions = nameKeyboard,
         )
-        AkilimoTextField(
-            value = email,
-            onValueChange = { onEvent(OnboardingViewModel.Event.EmailChanged(it)) },
-            label = stringResource(R.string.lbl_optional_field, stringResource(R.string.lbl_email_address)),
-            error = errors["email"],
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-        )
-        // Any country in the world: the code button opens a searchable country list
-        PhoneNumberField(
-            number = phone,
-            onNumberChange = { onEvent(OnboardingViewModel.Event.PhoneChanged(it)) },
-            region = phoneRegion,
-            dialCode = phoneDialCode,
-            onRegionChange = { onEvent(OnboardingViewModel.Event.PhoneRegionSelected(it)) },
-            countries = phoneCountries,
-            suggestedRegions = suggestedPhoneRegions,
-            label = stringResource(R.string.lbl_optional_field, stringResource(R.string.lbl_phone_number)),
-            error = errors["phone"],
-        )
-        AkilimoDropdown(
-            label = stringResource(R.string.lbl_gender),
-            options = genderOptions,
-            selectedOption = genderOptions.find { it.first == gender },
-            onOptionSelected = { onEvent(OnboardingViewModel.Event.GenderSelected(it.first)) },
-            displayText = { it.second },
-            error = errors["gender"],
-        )
-        AkilimoDropdown(
-            label = stringResource(R.string.lbl_akilimo_interest),
-            options = interestOptions,
-            selectedOption = interestOptions.find { it.first == interest },
-            onOptionSelected = { onEvent(OnboardingViewModel.Event.InterestSelected(it.first)) },
-            displayText = { it.second },
-            error = errors["interest"],
-        )
+        // Email and phone are optional: first run leaves them out, Profile has them
+        if (showOptionalFields) {
+            AkilimoTextField(
+                value = email,
+                onValueChange = { onEvent(OnboardingViewModel.Event.EmailChanged(it)) },
+                label = stringResource(R.string.lbl_optional_field, stringResource(R.string.lbl_email_address)),
+                error = errors["email"],
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            )
+            // Any country in the world: the code button opens a searchable country list
+            PhoneNumberField(
+                number = phone,
+                onNumberChange = { onEvent(OnboardingViewModel.Event.PhoneChanged(it)) },
+                region = phoneRegion,
+                dialCode = phoneDialCode,
+                onRegionChange = { onEvent(OnboardingViewModel.Event.PhoneRegionSelected(it)) },
+                countries = phoneCountries,
+                suggestedRegions = suggestedPhoneRegions,
+                label = stringResource(R.string.lbl_optional_field, stringResource(R.string.lbl_phone_number)),
+                error = errors["phone"],
+            )
+        }
+        // A few fixed answers: all choices stay in view and each takes one tap, unlike a dropdown
+        ChoiceGroup(label = stringResource(R.string.lbl_gender), error = errors["gender"]) {
+            SegmentedTabRow(
+                options = genderOptions.map { it.second },
+                selectedIndex = genderOptions.indexOfFirst { it.first == gender },
+                onSelect = { onEvent(OnboardingViewModel.Event.GenderSelected(genderOptions[it].first)) },
+            )
+        }
+        ChoiceGroup(label = stringResource(R.string.lbl_akilimo_interest), error = errors["interest"]) {
+            Column(modifier = Modifier.selectableGroup()) {
+                interestOptions.forEach { (value, label) ->
+                    RadioButtonRow(
+                        label = label,
+                        selected = value == interest,
+                        onClick = { onEvent(OnboardingViewModel.Event.InterestSelected(value)) },
+                    )
+                }
+            }
+        }
 
         // First run uses the language picked at the start; Profile lets the farmer change it
-        if (showRecommendationLanguage) {
-            AkilimoDropdown(
-                label = stringResource(R.string.lbl_recommendation_language),
-                options = recommendationLanguageOptions,
-                selectedOption = recommendationLanguageOptions.find { it.first == recLanguage },
-                onOptionSelected = { onEvent(OnboardingViewModel.Event.RecLanguageSelected(it.first)) },
-                displayText = { it.second },
-                error = errors["rec_language"],
-            )
+        if (showOptionalFields) {
+            ChoiceGroup(label = stringResource(R.string.lbl_recommendation_language), error = errors["rec_language"]) {
+                SegmentedTabRow(
+                    options = recommendationLanguageOptions.map { it.second },
+                    selectedIndex = recommendationLanguageOptions.indexOfFirst { it.first == recLanguage },
+                    onSelect = {
+                        onEvent(OnboardingViewModel.Event.RecLanguageSelected(recommendationLanguageOptions[it].first))
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** A question with its label above the choices (like the text fields) and the error below them. */
+@Composable
+private fun ChoiceGroup(
+    label: String,
+    error: String?,
+    content: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(AkilimoSpacing.xxs)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        content()
+        if (error != null) {
+            Text(text = error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

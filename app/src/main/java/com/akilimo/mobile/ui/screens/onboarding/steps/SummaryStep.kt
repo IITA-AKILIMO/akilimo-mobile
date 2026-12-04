@@ -77,12 +77,14 @@ fun SummaryStep(
             SummarySection(title = stringResource(R.string.lbl_self_intro)) {
                 SummaryRow(stringResource(R.string.lbl_first_name), state.firstName)
                 SummaryRow(stringResource(R.string.lbl_last_name), state.lastName)
-                SummaryRow(stringResource(R.string.lbl_email_address), state.email)
-                SummaryRow(
-                    stringResource(R.string.lbl_phone_number),
+                // Optional details are not asked on first run, so their rows appear only when filled in
+                if (state.email.isNotBlank()) {
+                    SummaryRow(stringResource(R.string.lbl_email_address), state.email)
+                }
+                if (state.phone.isNotBlank()) {
                     // Show the number with its country code, as it will be saved
-                    if (state.phone.isBlank()) state.phone else "+${state.phoneDialCode} ${state.phone}",
-                )
+                    SummaryRow(stringResource(R.string.lbl_phone_number), "+${state.phoneDialCode} ${state.phone}")
+                }
                 SummaryRow(stringResource(R.string.lbl_gender), genderLabel(state.gender))
                 SummaryRow(
                     stringResource(R.string.lbl_recommendation_language),
