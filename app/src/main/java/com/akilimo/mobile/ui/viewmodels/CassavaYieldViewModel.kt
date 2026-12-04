@@ -90,8 +90,16 @@ class CassavaYieldViewModel @Inject constructor(
 
     /** Called by the screen after it builds the seed list using string resources. */
     fun seedYields(seeds: List<CassavaYield>) = viewModelScope.launch {
-        yieldRepo.saveAll(seeds)
-        // observeAll() will re-emit automatically once saved
+        try {
+            yieldRepo.saveAll(seeds)
+            // observeAll() will re-emit automatically once saved
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // An uncaught failure here would crash the app on the yield question; show the empty state instead
+            Sentry.captureException(e)
+            _uiState.update { it.copy(isLoading = false, seedRequest = null) }
+        }
     }
 
     /** Highlights an option; nothing is written until [saveSelection]. */
