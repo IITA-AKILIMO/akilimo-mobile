@@ -3,17 +3,17 @@
 *IITA Internal Use*
 
 Source: "AKILIMO App Testing and User Feedback Report" (Nov 2026), 8 findings, 10 screenshots.
-Code references below are hypotheses from a first read of the repo. Each needs reproduction before a fix.
+Code references below come from a read of the repo. Items marked "Likely" still need reproduction.
 
 ## Summary
 
-| Pri | # | Finding | Likely cause (code) | Size |
+| Pri | # | Finding | Cause / status | Size |
 |---|---|---|---|---|
-| P0 | 6 | No recommendations: HTTP 503, "service unreachable" | Compute service outage (systemd refused restart). Queue fallback already added | S-M (service fix, verify fallback) |
-| P0 | 4 | Nigeria: app stops at "typical cassava yield" | Unconfirmed. See hypotheses below | M |
-| P1 | 5 | Foreign-country starch factories listed | `CassavaMarketViewModel` uses `factoryRepo.observeAll()` | S |
+| P0 | 6 | No recommendations: HTTP 503, "service unreachable" | Compute service outage (systemd refused restart). Queue fallback already added (PRs #117, #614). **Open:** fix restart policy, alerts | S-M (service fix, verify fallback) |
+| P0 | 4 | Nigeria: app stops at "typical cassava yield" | Likely fixed 30 Nov (PRs #599, #600). **Open:** upgrade test from a pre-fix build | S |
+| P1 | 5 | Foreign-country starch factories listed | **Fixed** on branch `fix/starch-factories-by-country` (commit `c79f0eed`), not merged. Confirm API sends short country codes (NG, TZ) | Done |
 | P1 | 3a | Urea and NPK 15:15:15 missing | Country fertilizer catalogue (API data and/or seed) | S-M |
-| P1 | 3b | "4 of 4 steps done" while steps incomplete | Step status rules / stale `AdviceCompletion` rows | M |
+| P1 | 3b | "4 of 4 steps done" while steps incomplete | **Fixed** for fertilisers, investment, yield, cassava market, maize performance (uncommitted). Other steps still use the stored flag | Done (partly) |
 | P1 | 8 | English and Kiswahili mixed | Missing or untranslated strings in `values-sw-rTZ`; server-supplied labels | M |
 | P2 | 7 | Language selection not at start | Add language step before Legal wizard | M |
 | P2 | 1 | Onboarding too long | Split wizard, mark optional fields | M |
@@ -50,7 +50,8 @@ Steps:
 ## P1 (correctness)
 
 ### 5. Starch factories not filtered by country
-- **Confirmed in code.** `StarchFactoryWorker` fetches every factory with no country filter and stores all of them. `CassavaMarketViewModel` then collects `factoryRepo.observeAll()` (line ~106), so every country's factories are shown. `observeByCountry` already exists in the repo and DAO (`country_code`, active only, sorted).
+- **Status: fixed** in `CassavaMarketViewModel` (reads `observeByCountry(user.enumCountry.name)`), with a unit test for a Tanzania farmer. Branch `fix/starch-factories-by-country`, not yet merged. Still to check: the API's `country_code` values match the enum names.
+- **Cause, confirmed in code.** `StarchFactoryWorker` fetches every factory with no country filter and stores all of them. `CassavaMarketViewModel` then collects `factoryRepo.observeAll()` (line ~106), so every country's factories are shown. `observeByCountry` already exists in the repo and DAO (`country_code`, active only, sorted).
 - Fix: use `observeByCountry(user.enumCountry.code)` and re-collect when the profile country changes.
 - Check that `StarchFactory.countryCode` values are stored in the same format the query expects (for example "NG" vs "Nigeria").
 - Test: ViewModel test with NG and TZ factories. Change country and confirm the list changes.
@@ -62,6 +63,9 @@ Steps:
 - Needs from agronomy: the approved fertiliser list per country.
 
 ### 3b. Progress shows complete when it is not
+- **Status: fixed in part.** New `StepStatusResolver` (used by `UseCaseScreen` through `AdviceCompletionViewModel`) counts a step as COMPLETED only when its stored flag is set **and** its answer is still saved. Otherwise it shows IN_PROGRESS. It re-checks every time the screen is shown again. Covered: fertilisers (all three flows), investment amount, cassava yield, cassava market outlet, maize performance. Unit tests added.
+- **Still open:** planting and harvest dates, maize and sweet potato market outlets, tillage, tractor access and weed-control costs still trust the stored flag. Each needs its own answer check (the market steps need the produce type to be matched to the screen). Also decide whether "complete" should require more than one saved answer.
+- **Cause, as found:** the status is one global row per step, set by Save and cleared only on country change, account reset or Settings reset.
 - `FertilizerViewModel.getStepStatus()` marks COMPLETED if any fertiliser is selected. Completion is also set unconditionally by `completeTask()` on navigate-back (`NavExtensions`), and `UseCaseScreen` simply counts rows with status COMPLETED, so a screen that is left without valid input can still show "done". Nothing re-checks completion when data is later cleared.
 - Audit every use-case screen for the rule "complete only when the required input is saved". Handle cleared and edited inputs by reverting to IN_PROGRESS.
 - Check the header count in `UseCaseScreen`, which counts COMPLETED rows. Stale `AdviceCompletion` rows from earlier sessions or other use cases may inflate it.
