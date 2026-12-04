@@ -16,7 +16,7 @@ Code references below come from a read of the repo. Items marked "Likely" still 
 | P1 | 3b | "4 of 4 steps done" while steps incomplete | **Fixed** for all steps whose answer can be checked: fertilisers, investment, yield, cassava market, maize performance, dates, maize and sweet potato markets, manual tillage. Tractor access and weed control keep the stored flag (uncommitted for the last four) | Done |
 | P1 | 8 | English and Kiswahili mixed | Missing or untranslated strings in `values-sw-rTZ`; server-supplied labels | M |
 | P2 | 7 | Language selection not at start | **Fixed** (uncommitted): language is now the first page of the first-run wizard | Done |
-| P2 | 1 | Onboarding too long | Split wizard, mark optional fields | M |
+| P2 | 1 | Onboarding too long | Partly **fixed** (uncommitted): recommendation language hidden on first run, one-line reason under each page. Required fields and disclaimer length still open | S-M |
 | P2 | 2 | Guest access unclear | Guest use confirmed in app and API. **Fixed** (uncommitted): start-up dialog is now guest-first. Still English only (see #8) | Done |
 
 ## P0 (release blockers)
@@ -89,6 +89,10 @@ Steps:
 - Keep a visible way to change language later (Settings).
 
 ### 1. Simplify onboarding
+- **Checked:** onboarding is already a five-page wizard, and email and phone are already marked optional. First name, last name, gender and interest are required, though advice does not use them.
+- **Done (uncommitted):** (1) the "recommendation language" question is hidden on first run. It defaults to the language picked on the first page (Kiswahili, otherwise English, since advice is only offered in those two) and can still be changed in Profile. (2) Each page now has one plain sentence saying why it asks.
+- **Done, disclaimer and terms (uncommitted):** both pages now show a short text and an underlined link. The disclaimer link opens the existing full text in a dialog; the terms link opens the published terms page (the same one Settings uses). The short disclaimer wording is a DRAFT in English only: the owner must approve it and it needs Kiswahili and Kinyarwanda (#8). Until then those languages show the English summary, with the translated full text one tap away.
+- **Still open (needs a product decision):** make last name, gender and interest optional; shorter disclaimer wording (legal text, so the owner approves it); Kiswahili and Kinyarwanda for the new sentences (#8).
 - Shorten the disclaimer and show it in steps. Link to full terms instead of showing them inline.
 - Label required and optional profile fields. Move optional ones after first recommendation or into Profile.
 - Add icons and audio or illustration support for low-literacy users (later phase, needs design input).
