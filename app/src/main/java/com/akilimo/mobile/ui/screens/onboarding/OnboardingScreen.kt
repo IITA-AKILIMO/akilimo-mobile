@@ -215,7 +215,14 @@ fun OnboardingScreen(
                     } else {
                         pageTitle
                     },
-                    subtitle = if (isWelcomePage) stringResource(R.string.welcome_subtitle) else null,
+                    // One plain sentence on each page saying why it asks
+                    subtitle = when (step) {
+                        OnboardingStep.ABOUT_YOU -> stringResource(R.string.welcome_subtitle)
+                        OnboardingStep.FARM_LOCATION -> stringResource(R.string.msg_location_reason)
+                        OnboardingStep.FIELD -> stringResource(R.string.msg_step_field_reason)
+                        OnboardingStep.PRACTICES -> stringResource(R.string.msg_step_practices_reason)
+                        OnboardingStep.REVIEW -> stringResource(R.string.msg_step_review_reason)
+                    },
                     progress = (state.stepIndex + 1f) / OnboardingStep.entries.size,
                     modifier = Modifier.onSizeChanged { pageHeaderHeightPx = it.height },
                 )
@@ -226,6 +233,7 @@ fun OnboardingScreen(
                         suggestedPhoneRegions = viewModel.suggestedPhoneRegions,
                         onEvent = viewModel::onEvent,
                         section = sectionModifier,
+                        showRecommendationLanguage = state.isEditMode,
                     )
 
                     OnboardingStep.FARM_LOCATION ->
@@ -325,6 +333,7 @@ internal fun BioDataSection(
     suggestedPhoneRegions: List<String>,
     onEvent: OnEvent,
     section: (OnboardingSection) -> Modifier,
+    showRecommendationLanguage: Boolean = true,
 ) {
     BioDataStep(
         firstName = state.firstName,
@@ -341,6 +350,7 @@ internal fun BioDataSection(
         errors = state.errors,
         onEvent = onEvent,
         modifier = section(OnboardingSection.BIO_DATA),
+        showRecommendationLanguage = showRecommendationLanguage,
     )
 }
 

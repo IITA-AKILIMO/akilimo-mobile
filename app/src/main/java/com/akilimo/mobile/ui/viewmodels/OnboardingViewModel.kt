@@ -44,6 +44,7 @@ import com.akilimo.mobile.utils.PhoneCountry
 import com.akilimo.mobile.utils.PhoneNumberHelper
 import java.time.LocalDate
 import java.util.Locale
+import com.akilimo.mobile.Locales
 import javax.inject.Inject
 
 @HiltViewModel
@@ -286,7 +287,7 @@ class OnboardingViewModel @Inject constructor(
                     phoneDialCode = phoneNumbers.dialCode(phoneRegion),
                     gender = user?.gender ?: prefs.gender.orEmpty(),
                     interest = user?.akilimoInterest.orEmpty(),
-                    recommendationLanguage = user?.recommendationLanguage ?: "en",
+                    recommendationLanguage = user?.recommendationLanguage ?: defaultRecommendationLanguage(),
                     country = user?.enumCountry?.takeIf { it != EnumCountry.Unsupported }
                         ?: prefs.country.takeIf { it != EnumCountry.Unsupported }
                         ?: EnumCountry.Unsupported,
@@ -589,6 +590,12 @@ class OnboardingViewModel @Inject constructor(
             persistAll(s)
             _effect.send(Effect.NavigateToRecommendations)
         }
+    }
+
+    /** The language picked at the start of the app, when advice is offered in it; English otherwise. */
+    private fun defaultRecommendationLanguage(): String {
+        val language = Locale.forLanguageTag(Locales.normalize(appSettings.languageTag)).language
+        return if (language == "sw") "sw" else "en"
     }
 
     private fun validateAll(): Map<String, String> {

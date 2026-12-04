@@ -38,6 +38,7 @@ fun BioDataStep(
     errors: Map<String, String>,
     onEvent: (OnboardingViewModel.Event) -> Unit,
     modifier: Modifier = Modifier,
+    showRecommendationLanguage: Boolean = true,
 ) {
     val context = LocalContext.current
     val genderOptions = remember {
@@ -127,13 +128,16 @@ fun BioDataStep(
             error = errors["interest"],
         )
 
-        AkilimoDropdown(
-            label = stringResource(R.string.lbl_recommendation_language),
-            options = recommendationLanguageOptions,
-            selectedOption = recommendationLanguageOptions.find { it.first == recLanguage },
-            onOptionSelected = { onEvent(OnboardingViewModel.Event.RecLanguageSelected(it.first)) },
-            displayText = { it.second },
-            error = errors["rec_language"],
-        )
+        // First run uses the language picked at the start; Profile lets the farmer change it
+        if (showRecommendationLanguage) {
+            AkilimoDropdown(
+                label = stringResource(R.string.lbl_recommendation_language),
+                options = recommendationLanguageOptions,
+                selectedOption = recommendationLanguageOptions.find { it.first == recLanguage },
+                onOptionSelected = { onEvent(OnboardingViewModel.Event.RecLanguageSelected(it.first)) },
+                displayText = { it.second },
+                error = errors["rec_language"],
+            )
+        }
     }
 }
