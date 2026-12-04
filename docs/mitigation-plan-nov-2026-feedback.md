@@ -33,6 +33,8 @@ Code references below come from a read of the repo. Items marked "Likely" still 
 ### 4. Yield question halts progress (Nigeria)
 **Most likely cause (found in code):** older builds saved an `R.drawable` ID in `cassava_yields.image_res`. Drawable IDs change on every build, so after an app update the screen loaded a wrong or missing resource and crashed with `Resources.NotFoundException` as soon as the yield list rendered. The fix (`CassavaYieldScreen` now maps `sortOrder` to a drawable and never reads `imageRes`) landed on 2026-11-30 in commits `7d794715` / `4ff6a16e` (PRs #600, #599). Testers used an older build, which fits.
 
+**Hardening done (uncommitted):** `CassavaYieldViewModel.seedYields` had no error handling, so a failed first-run seed write would have crashed the app on this screen. It now reports to Sentry and falls back to the empty state. New tests cover a missing profile, an empty table (seed request in the farmer's area unit), seeding, and a failing seed.
+
 To close: confirm the fix is in the build you ship (`git tag --contains` shows 34.0.0 and 35.0.0), then test upgrading from a pre-fix build with existing yield rows to the fixed build on a Nigeria profile.
 
 Other hypotheses, if the upgrade test does not reproduce it (`CassavaYieldScreen`, `CassavaYieldViewModel`):
