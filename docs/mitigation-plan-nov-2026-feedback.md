@@ -13,7 +13,7 @@ Code references below come from a read of the repo. Items marked "Likely" still 
 | P0 | 4 | Nigeria: app stops at "typical cassava yield" | Likely fixed 30 Nov (PRs #599, #600). **Open:** upgrade test from a pre-fix build | S |
 | P1 | 5 | Foreign-country starch factories listed | **Fixed** on branch `fix/starch-factories-by-country` (commit `c79f0eed`), not merged. Confirm API sends short country codes (NG, TZ) | Done |
 | P1 | 3a | Urea and NPK 15:15:15 missing | Country fertilizer catalogue (API data and/or seed) | S-M |
-| P1 | 3b | "4 of 4 steps done" while steps incomplete | **Fixed** for fertilisers, investment, yield, cassava market, maize performance (uncommitted). Other steps still use the stored flag | Done (partly) |
+| P1 | 3b | "4 of 4 steps done" while steps incomplete | **Fixed** for all steps whose answer can be checked: fertilisers, investment, yield, cassava market, maize performance, dates, maize and sweet potato markets, manual tillage. Tractor access and weed control keep the stored flag (uncommitted for the last four) | Done |
 | P1 | 8 | English and Kiswahili mixed | Missing or untranslated strings in `values-sw-rTZ`; server-supplied labels | M |
 | P2 | 7 | Language selection not at start | Add language step before Legal wizard | M |
 | P2 | 1 | Onboarding too long | Split wizard, mark optional fields | M |
@@ -63,8 +63,8 @@ Steps:
 - Needs from agronomy: the approved fertiliser list per country.
 
 ### 3b. Progress shows complete when it is not
-- **Status: fixed in part.** New `StepStatusResolver` (used by `UseCaseScreen` through `AdviceCompletionViewModel`) counts a step as COMPLETED only when its stored flag is set **and** its answer is still saved. Otherwise it shows IN_PROGRESS. It re-checks every time the screen is shown again. Covered: fertilisers (all three flows), investment amount, cassava yield, cassava market outlet, maize performance. Unit tests added.
-- **Still open:** planting and harvest dates, maize and sweet potato market outlets, tillage, tractor access and weed-control costs still trust the stored flag. Each needs its own answer check (the market steps need the produce type to be matched to the screen). Also decide whether "complete" should require more than one saved answer.
+- **Status: fixed.** New `StepStatusResolver` (used by `UseCaseScreen` through `AdviceCompletionViewModel`) counts a step as COMPLETED only when its stored flag is set **and** its answer is still saved. Otherwise it shows IN_PROGRESS. It re-checks every time the screen is shown again. Covered: fertilisers (all three flows), investment amount, cassava yield, cassava market outlet, maize performance, planting and harvest dates, maize and sweet potato market outlets (matched by market type), manual tillage cost. Unit tests added.
+- **Not covered by design:** tractor access ("no" is a valid answer and the cost row is shared with other steps) and weed control (its answer is a method stored elsewhere). Both keep the stored flag. `TILLAGE_OPERATIONS` is not used by any screen.
 - **Cause, as found:** the status is one global row per step, set by Save and cleared only on country change, account reset or Settings reset.
 - `FertilizerViewModel.getStepStatus()` marks COMPLETED if any fertiliser is selected. Completion is also set unconditionally by `completeTask()` on navigate-back (`NavExtensions`), and `UseCaseScreen` simply counts rows with status COMPLETED, so a screen that is left without valid input can still show "done". Nothing re-checks completion when data is later cleared.
 - Audit every use-case screen for the rule "complete only when the required input is saved". Handle cleared and edited inputs by reverting to IN_PROGRESS.
