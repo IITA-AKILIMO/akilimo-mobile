@@ -15,7 +15,7 @@ Code references below come from a read of the repo. Items marked "Likely" still 
 | P1 | 3a | Urea and NPK 15:15:15 missing | Country fertilizer catalogue (API data and/or seed) | S-M |
 | P1 | 3b | "4 of 4 steps done" while steps incomplete | **Fixed** for all steps whose answer can be checked: fertilisers, investment, yield, cassava market, maize performance, dates, maize and sweet potato markets, manual tillage. Tractor access and weed control keep the stored flag (uncommitted for the last four) | Done |
 | P1 | 8 | English and Kiswahili mixed | Missing or untranslated strings in `values-sw-rTZ`; server-supplied labels | M |
-| P2 | 7 | Language selection not at start | Add language step before Legal wizard | M |
+| P2 | 7 | Language selection not at start | **Fixed** (uncommitted): language is now the first page of the first-run wizard | Done |
 | P2 | 1 | Onboarding too long | Split wizard, mark optional fields | M |
 | P2 | 2 | Guest access unclear | Guest use confirmed in app and API. **Fixed** (uncommitted): start-up dialog is now guest-first. Still English only (see #8) | Done |
 
@@ -82,6 +82,9 @@ Steps:
 ## P2 (accessibility)
 
 ### 7. Language selection first
+- **Status: fixed (uncommitted).** The first-run wizard (`LegalWizardScreen`) now starts with a language page (English, Kiswahili, Kinyarwanda, each in its own language, title shown in all three). The choice is saved and applied at once (`LanguageChoiceViewModel`, `AppLanguage.apply`), so the disclaimer and terms already show in it. The pre-selected language is the one the phone is using. Settings still lets the farmer change it later.
+- **Depends on #8:** the new page only helps if the pages after it are translated. Many onboarding, account and hub strings still have no Kiswahili.
+- **Not covered:** a farmer who already accepted the legal pages and restarts mid-onboarding does not see the language page again.
 - Add a language step before `LegalWizardRoute` content in the first-run flow, using the existing BCP-47 write to `AppSettingsDataStore` before `AppCompatDelegate.setApplicationLocales()`.
 - Keep a visible way to change language later (Settings).
 
