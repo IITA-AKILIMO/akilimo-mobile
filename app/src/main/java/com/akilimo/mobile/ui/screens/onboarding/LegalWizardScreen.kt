@@ -28,8 +28,10 @@ import com.akilimo.mobile.Locales
 import com.akilimo.mobile.R
 import com.akilimo.mobile.data.AppLanguage
 import com.akilimo.mobile.navigation.OnboardingRoute
+import com.akilimo.mobile.navigation.WebViewRoute
 import com.akilimo.mobile.ui.components.compose.ExitConfirmDialog
 import com.akilimo.mobile.ui.components.compose.WizardBottomBar
+import com.akilimo.mobile.ui.screens.recommendations.navigateIfResumed
 import com.akilimo.mobile.ui.screens.onboarding.steps.DisclaimerStep
 import com.akilimo.mobile.ui.screens.onboarding.steps.LanguageStep
 import com.akilimo.mobile.ui.screens.onboarding.steps.TermsStep
@@ -155,9 +157,14 @@ fun LegalWizardScreen(
 
                     STEP_TERMS -> TermsStep(
                         termsAccepted = state.termsAccepted,
-                        termsUrl = state.termsUrl,
                         error = state.errors["terms"],
                         onEvent = viewModel::onEvent,
+                        onOpenTerms = {
+                            // Back from the page returns to this step: the step index is saved
+                            navController.navigateIfResumed(
+                                WebViewRoute(url = state.termsUrl, title = context.getString(R.string.lbl_terms))
+                            )
+                        },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
