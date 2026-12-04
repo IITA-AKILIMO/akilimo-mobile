@@ -17,7 +17,7 @@ Code references below come from a read of the repo. Items marked "Likely" still 
 | P1 | 8 | English and Kiswahili mixed | Missing or untranslated strings in `values-sw-rTZ`; server-supplied labels | M |
 | P2 | 7 | Language selection not at start | Add language step before Legal wizard | M |
 | P2 | 1 | Onboarding too long | Split wizard, mark optional fields | M |
-| P2 | 2 | Guest access unclear | Copy and flow change, plus verification | S |
+| P2 | 2 | Guest access unclear | Guest use confirmed in app and API. **Fixed** (uncommitted): start-up dialog is now guest-first. Still English only (see #8) | Done |
 
 ## P0 (release blockers)
 
@@ -91,6 +91,9 @@ Steps:
 - Add icons and audio or illustration support for low-literacy users (later phase, needs design input).
 
 ### 2. Guest access
+- **Checked:** guests are fully supported. The API compute route is open to everyone (`farmer.optional` middleware), and the app sends a token only when someone is signed in, so a guest gets recommendations. Signing in only adds saved advice.
+- **Status: fixed (uncommitted).** The start-up dialog had five actions (sign in as the main button, create account, remind tomorrow, remind in a week, not now), which read as a barrier. It is now guest-first: "Continue without an account" is the main button (keeps the offer away for a week), with "Sign in" and "Create account" as secondary, and the message says every part of the app works without an account.
+- **Still open:** these account strings have no Kiswahili (tracked under #8). Alternative sign-in for users without email needs a product and API decision. The guest journey still needs a device run in EN and SW.
 - Make "Continue without signing in" the primary action. State plainly what signing in adds (saved advice).
 - Verify the full recommendation flow works as a guest. Evaluate phone-number or other sign-in options for users without email (needs product and API decision).
 
