@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_advice">Inama n\'impinduka z\'ibiciro</string>
+    <string name="notif_channel_advice_desc">Inama nshya n\'impinduka z\'ibiciro by\'ibihingwa byawe</string>
+    <string name="notif_channel_reminders">Ibyibutsa</string>
+    <string name="notif_channel_reminders_desc">Ibyibutsa ku bikorwa byawe by\'ubuhinzi</string>
+    <string name="notif_channel_announcements">Itangazo</string>
+    <string name="notif_channel_announcements_desc">Amakuru aturuka kuri AKILIMO</string>
+    <string name="notif_settings_section">Ubutumwa bw\'imenyesha</string>
+    <string name="notif_settings_switch">Ubutumwa bw\'imenyesha</string>
+    <string name="notif_settings_switch_desc">Inama, impinduka z\'ibiciro, ibyibutsa n\'amatangazo</string>
+    <string name="notif_blocked_hint">Ubutumwa bw\'imenyesha bwa AKILIMO bwarahagaritswe. Bwemere mu igenamiterere rya telefoni yawe.</string>
+    <string name="notif_allow_in_settings">Emerera mu igenamiterere rya telefoni</string>
+    <string name="notif_allow_in_settings_desc">Bifungura igenamiterere rya telefoni yawe ry\'ubutumwa bwa AKILIMO</string>
+    <string name="inbox_title">Ubutumwa</string>
+    <string name="inbox_hub_desc">Inama, ibyibutsa n\'amakuru aturuka kuri AKILIMO</string>
+    <string name="inbox_hub_unread">%1$d bishya</string>
+    <string name="inbox_empty_title">Nta butumwa buhari</string>
+    <string name="inbox_empty_msg">Inama, ibyibutsa n\'amakuru aturuka kuri AKILIMO bizagaragara hano.</string>
+    <string name="inbox_refresh_failed">Ntibishobotse kureba ubutumwa bushya. Herekanywe ubutumwa bubitswe kuri iyi telefoni. Kurura hasi kugira ngo wongere ugerageze.</string>
+    <string name="inbox_unread">Bushya</string>
+    <string name="inbox_open">Fungura</string>
+    <string name="inbox_delete">Siba</string>
+    <string name="inbox_more_options">Ibindi byo guhitamo</string>
+    <string name="inbox_mark_all_read">Shyiraho ko byose byasomwe</string>
+    <string name="inbox_delete_all">Siba ubutumwa bwose</string>
+    <string name="inbox_delete_all_title">Gusiba ubutumwa bwose?</string>
+    <string name="inbox_delete_all_body">Amateka y\'ubutumwa bwawe kuri iyi telefoni azavanwaho. Ibi ntibishobora gusubizwa inyuma.</string>
+    <string name="inbox_delete_all_confirm">Siba byose</string>
+    <string name="notif_prompt_title">Wifuza guhabwa amakuru y\'ubuhinzi?</string>
+    <string name="notif_prompt_body">AKILIMO ishobora kukwoherereza inama nshya, impinduka z\'ibiciro, ibyibutsa n\'amatangazo bijyanye n\'igihugu n\'ururimi rwawe. Ushobora kubihindura igihe cyose mu Igenamiterere.</string>
+    <string name="notif_prompt_allow">Emera</string>
+    <string name="notif_prompt_not_now">Si ubu</string>
+</resources>

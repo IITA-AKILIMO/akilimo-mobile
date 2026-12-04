@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lbl_profile">Wasifu</string>
+    <string name="msg_hub_recommendations_desc">Pata ushauri kwa shamba lako</string>
+    <string name="msg_hub_profile_desc">Taarifa zako binafsi</string>
+    <string name="lbl_your_farm">Shamba lako</string>
+    <string name="lbl_edit_farm">Hariri shamba lako</string>
+    <string name="msg_hub_farm_desc">Mahali, ukubwa wa shamba na uwekezaji</string>
+    <string name="msg_hub_settings_desc">Lugha, mandhari, data</string>
+</resources>
