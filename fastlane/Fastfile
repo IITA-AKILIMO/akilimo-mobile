@@ -1,8 +1,14 @@
 default_platform(:android)
 
 # Helper methods rather than constants: constants in a Fastfile are not always visible inside lanes.
+# The live Play id; Play lanes use it through the Appfile. The debug build installs as <id>.dev so both can sit on
+# one phone; the screenshots lane captures from that debug build.
 def package_name_id
   "com.akilimo.mobile"
+end
+
+def debug_app_id
+  "#{package_name_id}.dev"
 end
 
 # Play shows at most 8 phone screenshots per language. These are the ones uploaded, in this order; each
@@ -33,9 +39,12 @@ def adb_bytes(*args)
 end
 
 platform :android do
-  desc "Capture Play Store screenshots on the connected device in one language: fastlane screenshots locale:sw"
+  desc "Capture Play Store screenshots on the connected device in one language: fastlane screenshots locale:sw [app_id:com.akilimo.mobile]"
   lane :screenshots do |options|
     locale = options[:locale] || "en-GB"
+    # Installed package of the build under test: the debug build (.dev) unless told otherwise. Class names do
+    # not change with it, they follow the namespace.
+    app_id = options[:app_id] || debug_app_id
     # fastlane runs lanes from the fastlane/ folder, so project paths go through the repo root
     root = File.expand_path("..", Dir.pwd)
     # One folder per locale, named as passed on the command line (en-GB, sw, rw)
@@ -44,26 +53,26 @@ platform :android do
     gradle(task: "assembleDebug assembleDebugAndroidTest")
     adb_bytes("install", "-r", File.join(root, "app/build/outputs/apk/debug/app-debug.apk"))
     adb_bytes("install", "-r", File.join(root, "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"))
-    adb_bytes("shell", "run-as", package_name_id, "rm", "-rf", "app_screengrab")
+    adb_bytes("shell", "run-as", app_id, "rm", "-rf", "app_screengrab")
 
     # The device locale is not changed; the test applies the language through the app's own setting
     result = adb_bytes(
       "shell", "am", "instrument", "-w",
       "-e", "class", "#{package_name_id}.screenshots.StoreScreenshotsTest",
       "-e", "testLocale", locale,
-      "#{package_name_id}.test/#{package_name_id}.HiltTestRunner"
+      "#{app_id}.test/#{package_name_id}.HiltTestRunner"
     )
     UI.user_error!("Screenshot test failed:\n#{result}") unless result.include?("OK (1 test)")
 
     # Screengrab names the folder after the full device locale (sw becomes sw-TZ), so search for the files
-    paths = adb_bytes("shell", "run-as", package_name_id, "find", "app_screengrab", "-name", "*.png").split(/\s+/).grep(/\.png\z/)
+    paths = adb_bytes("shell", "run-as", app_id, "find", "app_screengrab", "-name", "*.png").split(/\s+/).grep(/\.png\z/)
     UI.user_error!("No screenshots found in the app's app_screengrab folder") if paths.empty?
 
     # Start clean so images from an older run never get uploaded alongside the new ones
     FileUtils.rm_rf(screenshot_dir)
     FileUtils.mkdir_p(screenshot_dir)
     paths.each do |path|
-      File.binwrite(File.join(screenshot_dir, File.basename(path)), adb_bytes("exec-out", "run-as", package_name_id, "cat", path))
+      File.binwrite(File.join(screenshot_dir, File.basename(path)), adb_bytes("exec-out", "run-as", app_id, "cat", path))
     end
     UI.success("Saved #{paths.size} screenshots to #{screenshot_dir}")
   end

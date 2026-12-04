@@ -11,6 +11,9 @@
     <string name="msg_pull_to_refresh">Pull down to refresh</string>
     <string name="title_rec_outside">No advice for this area yet</string>
     <string name="title_rec_offline">You seem to be offline</string>
+    <string name="title_rec_queued">Your advice is being prepared</string>
+    <string name="msg_rec_queued">We are preparing your advice. You will get a notification when it is ready.</string>
+    <string name="lbl_check_now">Check now</string>
     <string name="title_rec_busy">AKILIMO needs a moment</string>
     <string name="title_rec_input">Let\'s check your answers</string>
     <string name="title_rec_profile">A few details are missing</string>

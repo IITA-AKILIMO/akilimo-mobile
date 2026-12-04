@@ -358,7 +358,7 @@ fun GetRecommendationScreen(useCase: EnumUseCase, navController: NavHostControll
                     StateMessage(
                         icon = look.icon,
                         title = stringResource(look.titleRes),
-                        message = stringResource(s.messageRes),
+                        message = s.messageText ?: stringResource(s.messageRes),
                         isError = false,
                         technicalDetail = s.technicalDetail,
                         technicalBody = s.technicalBody,
@@ -366,6 +366,17 @@ fun GetRecommendationScreen(useCase: EnumUseCase, navController: NavHostControll
                         onAction = {
                             if (canRetry) viewModel.fetchRecommendation(useCase) else navController.popBackStackSafely()
                         },
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+                is GetRecommendationViewModel.UiState.Queued -> {
+                    StateMessage(
+                        icon = Icons.Outlined.HourglassEmpty,
+                        title = stringResource(R.string.title_rec_queued),
+                        message = s.message ?: stringResource(R.string.msg_rec_queued),
+                        isError = false,
+                        actionLabel = stringResource(R.string.lbl_check_now),
+                        onAction = { viewModel.checkQueued(useCase) },
                         modifier = Modifier.align(Alignment.Center),
                     )
                 }

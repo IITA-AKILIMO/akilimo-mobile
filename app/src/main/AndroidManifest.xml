@@ -11,6 +11,7 @@
     <!-- Android 13+: asked at runtime, after a rationale, only when the farmer opts in to push -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE"
         tools:ignore="ForegroundServicesPolicy" />
@@ -23,10 +24,10 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.NewAkilimo"
-        android:localeConfig="@xml/locales_config"
         tools:ignore="GoogleAppIndexingWarning"
         tools:targetApi="s">
 
@@ -70,16 +71,33 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="announcements" />
-        <!-- Compose single-Activity launcher (Phase 1+) -->
+
+        <!-- Compose single-Activity launcher -->
         <activity
             android:name=".ui.activities.MainActivity"
             android:exported="true"
             android:theme="@style/Theme.NewAkilimo.Splash"
             android:windowSoftInputMode="adjustResize">
+
+            <!-- Normal app launcher -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Verified Android App Links -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="akilimo.org"
+                    android:path="/index.php/akilimo-app/"
+                    android:scheme="https" />
+            </intent-filter>
+
         </activity>
     </application>
 

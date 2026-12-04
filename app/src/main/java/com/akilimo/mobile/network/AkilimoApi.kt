@@ -44,6 +44,11 @@ interface AkilimoApi {
         @Query("device_token") deviceToken: String? = null,
     ): MessagesResponse
 
+    /** Result of a queued recommendation. Raw body: it is parsed tolerantly (see parsePollResponse). */
+    @Headers(CLIENT_ID_HEADER)
+    @GET("v1/recommendations/{requestId}")
+    suspend fun getRecommendation(@Path("requestId") requestId: String): Response<ResponseBody>
+
     @Headers(CLIENT_ID_HEADER)
     @GET("v1/fertilizers")
     suspend fun getFertilizers(
