@@ -227,7 +227,10 @@ fun HubScreen(
     }
 }
 
-/** The start-up offer: sign in, create an account, or carry on without one. */
+/**
+ * The start-up offer. Carrying on without an account is the main action, because every part of the app works
+ * without one; signing in or creating an account are the secondary choices.
+ */
 @Composable
 private fun AccountPromptDialog(
     onSignIn: () -> Unit,
@@ -241,18 +244,20 @@ private fun AccountPromptDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(AkilimoSpacing.xxs)) {
                 Text(stringResource(R.string.account_prompt_msg))
-                TextButton(onClick = onCreate) { Text(stringResource(R.string.account_btn_create)) }
-                // Not now: only this start. The others also keep the offer away across restarts.
-                TextButton(onClick = { onSnooze(PromptSnooze.DAY) }) {
-                    Text(stringResource(R.string.account_prompt_later_day))
+                // Also keeps the offer away across restarts for a week, so a farmer is not asked at every start
+                Button(
+                    onClick = { onSnooze(PromptSnooze.WEEK) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.account_prompt_guest)) }
+                TextButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.account_btn_sign_in))
                 }
-                TextButton(onClick = { onSnooze(PromptSnooze.WEEK) }) {
-                    Text(stringResource(R.string.account_prompt_later_week))
+                TextButton(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.account_btn_create))
                 }
             }
         },
-        confirmButton = { Button(onClick = onSignIn) { Text(stringResource(R.string.account_btn_sign_in)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.account_prompt_dismiss)) } },
+        confirmButton = {},
     )
 }
 

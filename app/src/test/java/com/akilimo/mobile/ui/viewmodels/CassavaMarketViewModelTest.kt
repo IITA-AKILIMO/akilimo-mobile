@@ -8,6 +8,7 @@ import com.akilimo.mobile.entities.SelectedCassavaMarket
 import com.akilimo.mobile.entities.StarchFactory
 import com.akilimo.mobile.entities.relations.SelectedCassavaMarketWithDetails
 import com.akilimo.mobile.enums.EnumCassavaProduceType
+import com.akilimo.mobile.enums.EnumCountry
 import com.akilimo.mobile.enums.EnumUnitOfSale
 import com.akilimo.mobile.repos.AkilimoUserRepo
 import com.akilimo.mobile.repos.CassavaMarketPriceRepo
@@ -19,6 +20,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import com.akilimo.mobile.workers.DataRefresher
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -50,9 +52,10 @@ class CassavaMarketViewModelTest {
 
     @Before
     fun setUp() {
-        coEvery { userRepo.getUser("test") } returns AkilimoUser(id = 1, userName = "test")
+        coEvery { userRepo.getUser("test") } returns
+            AkilimoUser(id = 1, userName = "test", enumCountry = EnumCountry.NG)
         coEvery { selectedRepo.getSelectedByUser(1) } returns null
-        every { factoryRepo.observeAll() } returns flowOf(listOf(factory1, factory2))
+        every { factoryRepo.observeByCountry("NG") } returns flowOf(listOf(factory1, factory2))
         every { selectedRepo.observeSelected(1) } returns flowOf(null)
         every { cassavaUnitRepo.observeAll() } returns flowOf(emptyList())
 
@@ -84,6 +87,22 @@ class CassavaMarketViewModelTest {
         assertTrue(factories.size == 2)
         assertTrue(factories.any { it.id == 1 })
         assertTrue(factories.any { it.id == 2 })
+    }
+
+    @Test
+    fun `loadData lists only the factories of the farmers country`() = runTest {
+        val tzFactory = StarchFactory(id = 3, name = "Factory T", label = "Factory T", countryCode = "TZ")
+        coEvery { userRepo.getUser("tz") } returns
+            AkilimoUser(id = 2, userName = "tz", enumCountry = EnumCountry.TZ)
+        coEvery { selectedRepo.getSelectedByUser(2) } returns null
+        every { selectedRepo.observeSelected(2) } returns flowOf(null)
+        every { factoryRepo.observeByCountry("TZ") } returns flowOf(listOf(tzFactory))
+
+        viewModel.loadData("tz")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.factories.map { it.id } == listOf(3))
+        verify(exactly = 0) { factoryRepo.observeAll() }
     }
 
     @Test

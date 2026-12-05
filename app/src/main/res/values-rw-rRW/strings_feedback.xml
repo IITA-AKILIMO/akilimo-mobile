@@ -16,4 +16,11 @@
     <string name="msg_items_processed">Ibyinjijwe %1$d byatunganijwe</string>
     <string name="msg_operation_failed">Igikorwa cyanze</string>
     <string name="msg_operation_failed_with_code">Igikorwa cyanze (Kode: %1$s)</string>
+
+    <string name="lbl_text_size">Ingano y\'inyandiko</string>
+    <string name="lbl_landscape_view">Reba ugorame</string>
+    <string name="lbl_portrait_view">Reba uhagaze</string>
+    <string name="lbl_text_size_normal">Ingano y\'inyandiko isanzwe</string>
+    <string name="lbl_text_size_large">Ingano y\'inyandiko nini</string>
+    <string name="lbl_text_size_largest">Ingano y\'inyandiko nini cyane</string>
 </resources>

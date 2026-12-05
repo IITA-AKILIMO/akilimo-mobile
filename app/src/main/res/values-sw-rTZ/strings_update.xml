@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lbl_update_required">Sasisho linahitajika</string>
+    <string name="msg_update_required">Toleo hili la AKILIMO halitumiki tena. Tafadhali sasisha programu ili kuendelea.</string>
+    <string name="lbl_update_available">Sasisho linapatikana</string>
+    <string name="msg_update_available">Toleo jipya la AKILIMO liko tayari.</string>
+    <string name="lbl_update_now">Sasisha</string>
+    <string name="lbl_update_later">Baadaye</string>
+    <string name="lbl_update_downloaded">Sasisho limepakuliwa</string>
+    <string name="msg_update_downloaded">Anzisha upya AKILIMO ili kukamilisha usakinishaji wa sasisho.</string>
+    <string name="lbl_update_restart">Anzisha upya</string>
+</resources>
