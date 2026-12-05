@@ -1,0 +1,12 @@
+# Keys that stay English in Kiswahili on purpose: legal wording the owner has not yet approved for translation.
+# Remove a key from this list when its translation is added.
+account_consent_title
+account_consent_body
+account_consent_checkbox
+account_consent_agree
+account_consent_decline
+account_delete_body
+saved_advice_delete_body
+saved_advice_delete_all_body
+settings_about_body
+important_instructions_short

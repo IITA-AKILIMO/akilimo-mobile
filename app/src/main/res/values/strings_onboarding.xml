@@ -44,6 +44,10 @@
     <string name="lbl_step_your_field">Your field</string>
     <string name="lbl_step_practices">How you farm</string>
     <string name="lbl_step_review">Check your answers</string>
+    <!-- One line under each page title: why the page asks -->
+    <string name="msg_step_field_reason">The size of your field and your planting dates help us time the advice.</string>
+    <string name="msg_step_practices_reason">How you prepare your field and how much you can spend shape the advice.</string>
+    <string name="msg_step_review_reason">Check your answers. Go back to change any of them.</string>
     <!-- Web pages (terms, privacy policy) -->
     <string name="lbl_page_load_failed">This page could not load.</string>
     <!-- Theme -->
@@ -59,6 +63,13 @@
     <string name="lbl_terms_agreement_required">Please read and accept the terms and conditions</string>
     <string name="lbl_accept_terms_prompt">Accept the terms and conditions before proceeding</string>
     <string name="lbl_disclaimer">Disclaimer</string>
+    <!-- The same in every language on purpose: the farmer has not chosen one yet -->
+    <string name="lbl_language_choice_title" translatable="false">Language · Lugha · Ururimi</string>
+    <!-- DRAFT short wording for the disclaimer and terms pages: the owner approves it. The full texts stay one tap away. -->
+    <string name="important_instructions_short">AKILIMO gives helpful guidance only, with no guarantees. Results depend on things we cannot control, such as how the advice is used and the weather. Use the app to help you decide, and ask for more advice when you need it.</string>
+    <string name="lbl_read_full_disclaimer">Read the full disclaimer</string>
+    <string name="lbl_terms_short">Please read the terms and conditions before you continue.</string>
+    <string name="lbl_read_full_terms">Read the full terms and conditions</string>
     <string name="important_instructions_title">IMPORTANT INFORMATION</string>
     <string name="important_instructions">Please note that the advice provided by AKILIMO is intended to provide helpful guidance only, and does not offer any guarantees. Success in any endeavour depends on a range of factors outside of our control, including user behaviour, how the advice is implemented and external circumstances. Therefore, we encourage you to use our app as a tool to inform your decisions, but always to exercise your best judgment and seek additional advice as needed.</string>
     <string name="lbl_agree_to_disclaimer">Please confirm you have read and understood this disclaimer.</string>

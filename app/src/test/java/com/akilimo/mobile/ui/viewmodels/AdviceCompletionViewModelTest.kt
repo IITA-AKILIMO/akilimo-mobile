@@ -6,6 +6,7 @@ import com.akilimo.mobile.dto.AdviceCompletionDto
 import com.akilimo.mobile.enums.EnumAdviceTask
 import com.akilimo.mobile.enums.EnumStepStatus
 import com.akilimo.mobile.repos.AdviceCompletionRepo
+import com.akilimo.mobile.repos.StepStatusResolver
 import com.akilimo.mobile.rules.TestDispatcherRule
 import io.mockk.coVerify
 import io.mockk.every
@@ -24,12 +25,13 @@ class AdviceCompletionViewModelTest {
     val dispatcherRule = TestDispatcherRule()
 
     private val repo: AdviceCompletionRepo = mockk(relaxed = true)
+    private val resolver: StepStatusResolver = mockk(relaxed = true)
     private lateinit var viewModel: AdviceCompletionViewModel
 
     @Before
     fun setUp() {
         every { repo.getAllCompletions() } returns flowOf(emptyMap())
-        viewModel = AdviceCompletionViewModel(repo)
+        viewModel = AdviceCompletionViewModel(repo, resolver)
     }
 
     @Test
@@ -49,7 +51,7 @@ class AdviceCompletionViewModelTest {
         val expected = mapOf(EnumAdviceTask.AVAILABLE_FERTILIZERS.name to completion)
         every { repo.getAllCompletions() } returns flowOf(expected)
 
-        val vm = AdviceCompletionViewModel(repo)
+        val vm = AdviceCompletionViewModel(repo, resolver)
         vm.completions.test {
             assertEquals(expected, awaitItem())
             cancelAndIgnoreRemainingEvents()

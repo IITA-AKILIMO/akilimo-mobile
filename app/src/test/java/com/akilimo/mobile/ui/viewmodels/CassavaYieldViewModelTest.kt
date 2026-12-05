@@ -5,6 +5,7 @@ import com.akilimo.mobile.entities.AkilimoUser
 import com.akilimo.mobile.entities.CassavaYield
 import com.akilimo.mobile.entities.SelectedCassavaMarket
 import com.akilimo.mobile.entities.relations.SelectedCassavaMarketWithDetails
+import com.akilimo.mobile.enums.EnumAreaUnit
 import com.akilimo.mobile.repos.AkilimoUserRepo
 import com.akilimo.mobile.repos.CassavaYieldRepo
 import com.akilimo.mobile.repos.SelectedCassavaMarketRepo
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -56,6 +58,56 @@ class CassavaYieldViewModelTest {
 
         assertFalse(viewModel.uiState.value.isLoading)
         assertEquals(2, viewModel.uiState.value.yields.size)
+    }
+
+    @Test
+    fun `missing profile stops loading and shows no yields without crashing`() = runTest {
+        coEvery { userRepo.getUser("user1") } returns null
+
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertTrue(viewModel.uiState.value.yields.isEmpty())
+        assertNull(viewModel.uiState.value.seedRequest)
+    }
+
+    @Test
+    fun `empty yield table asks the screen to seed in the farmers area unit`() = runTest {
+        coEvery { userRepo.getUser("user1") } returns testUser.copy(enumAreaUnit = EnumAreaUnit.HA)
+        every { yieldRepo.observeAll() } returns flowOf(emptyList())
+
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertEquals(EnumAreaUnit.HA, viewModel.uiState.value.seedRequest)
+        assertTrue(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `seeding saves the seed list through the repo`() = runTest {
+        every { yieldRepo.observeAll() } returns flowOf(emptyList())
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        viewModel.seedYields(listOf(yieldA, yieldB))
+        advanceUntilIdle()
+
+        coVerify { yieldRepo.saveAll(listOf(yieldA, yieldB)) }
+    }
+
+    @Test
+    fun `a failing seed write does not crash and leaves the loading state`() = runTest {
+        every { yieldRepo.observeAll() } returns flowOf(emptyList())
+        coEvery { yieldRepo.saveAll(any()) } throws IllegalStateException("db error")
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        viewModel.seedYields(listOf(yieldA))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertNull(viewModel.uiState.value.seedRequest)
     }
 
     @Test

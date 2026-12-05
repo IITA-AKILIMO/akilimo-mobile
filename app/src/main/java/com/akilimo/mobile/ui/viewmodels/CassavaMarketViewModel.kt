@@ -103,7 +103,8 @@ class CassavaMarketViewModel @Inject constructor(
 
         launch {
             combine(
-                factoryRepo.observeAll(),
+                // Only the farmer's own country: the cache holds every country's factories
+                factoryRepo.observeByCountry(user.enumCountry.name),
                 selectedRepo.observeSelected(userId)
             ) { factories, details ->
                 Pair(factories, details?.selectedCassavaMarket?.starchFactoryId)

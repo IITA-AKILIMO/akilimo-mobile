@@ -115,6 +115,11 @@ jobs:
       - name: Run unit tests, lint & detekt
         run: ./gradlew testDebugUnitTest lintDebug detekt --continue --build-cache
 
+      # Every English string needs a Kiswahili and Kinyarwanda one (legal keys are allow-listed).
+      - name: Check translations
+        if: always()
+        run: python3 scripts/check_translations.py
+
       # Plain git instead of tj-actions/verify-changed-files (compromised in 2025). Runs even when the checks above failed.
       - name: Fail on Room schema drift
         if: always()

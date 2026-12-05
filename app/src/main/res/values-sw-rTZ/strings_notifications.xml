@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_advice">Ushauri na mabadiliko ya bei</string>
+    <string name="notif_channel_advice_desc">Ushauri mpya na mabadiliko ya bei ya mazao yako</string>
+    <string name="notif_channel_reminders">Vikumbusho</string>
+    <string name="notif_channel_reminders_desc">Vikumbusho kuhusu kazi zako za kilimo</string>
+    <string name="notif_channel_announcements">Matangazo</string>
+    <string name="notif_channel_announcements_desc">Habari kutoka AKILIMO</string>
+    <string name="notif_settings_section">Arifa</string>
+    <string name="notif_settings_switch">Arifa</string>
+    <string name="notif_settings_switch_desc">Ushauri, mabadiliko ya bei, vikumbusho na matangazo</string>
+    <string name="notif_blocked_hint">Arifa zimezuiwa kwa AKILIMO. Ziruhusu kwenye mipangilio ya simu yako.</string>
+    <string name="notif_allow_in_settings">Ruhusu kwenye mipangilio ya simu</string>
+    <string name="notif_allow_in_settings_desc">Hufungua mipangilio ya simu yako kwa arifa za AKILIMO</string>
+    <string name="inbox_title">Ujumbe</string>
+    <string name="inbox_hub_desc">Ushauri, vikumbusho na habari kutoka AKILIMO</string>
+    <string name="inbox_hub_unread">%1$d mpya</string>
+    <string name="inbox_empty_title">Hakuna ujumbe bado</string>
+    <string name="inbox_empty_msg">Ushauri, vikumbusho na habari kutoka AKILIMO vitaonekana hapa.</string>
+    <string name="inbox_refresh_failed">Imeshindwa kuangalia ujumbe mpya. Inaonyesha ujumbe uliohifadhiwa kwenye simu hii. Vuta chini ili ujaribu tena.</string>
+    <string name="inbox_unread">Mpya</string>
+    <string name="inbox_open">Fungua</string>
+    <string name="inbox_delete">Futa</string>
+    <string name="inbox_more_options">Chaguo zaidi</string>
+    <string name="inbox_mark_all_read">Weka alama kuwa vyote vimesomwa</string>
+    <string name="inbox_delete_all">Futa ujumbe wote</string>
+    <string name="inbox_delete_all_title">Futa ujumbe wote?</string>
+    <string name="inbox_delete_all_body">Historia ya ujumbe wako kwenye simu hii itaondolewa. Hili haliwezi kutenduliwa.</string>
+    <string name="inbox_delete_all_confirm">Futa vyote</string>
+    <string name="notif_prompt_title">Pata taarifa za kilimo?</string>
+    <string name="notif_prompt_body">AKILIMO inaweza kukutumia ushauri mpya, mabadiliko ya bei, vikumbusho na matangazo kwa nchi na lugha yako. Unaweza kubadilisha hili wakati wowote kwenye Mipangilio.</string>
+    <string name="notif_prompt_allow">Ruhusu</string>
+    <string name="notif_prompt_not_now">Si sasa</string>
+</resources>

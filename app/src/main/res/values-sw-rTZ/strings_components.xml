@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cmp_wizard_step_progress">Hatua %1$d kati ya %2$d</string>
+    <string name="cmp_choose_date">chagua tarehe</string>
+    <string name="cmp_loading">Inapakia</string>
+    <string name="cmp_close">Funga</string>
+</resources>
