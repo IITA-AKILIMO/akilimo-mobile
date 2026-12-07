@@ -17,4 +17,27 @@
     <string name="lbl_selected">Byahiswemo</string>
     <string name="cd_show_as_list">Erekana nk\'urutonde</string>
     <string name="cd_show_as_grid">Erekana nk\'imbonerahamwe</string>
+
+    <string name="msg_sync_offline">Nta murandasi — herekanywe amakuru abitse</string>
+    <string name="msg_sync_running">Amakuru arimo gushyirwa ku gihe…</string>
+    <string name="msg_sync_failed">Ntibishobotse kuvugurura — herekanywe amakuru abitse</string>
+    <string name="msg_sync_never">Ntibiravugururwa</string>
+    <string name="msg_sync_updated_just_now">Byavuguruwe ubu nyine</string>
+    <string name="lbl_technical_details">Ibisobanuro bya tekiniki</string>
+    <string name="lbl_copy_details">Koporora ibisobanuro</string>
+    <string name="msg_details_copied">Ibisobanuro byakoporowe</string>
+    <string name="lbl_technical_response">Igisubizo cya seriveri</string>
+    <string name="msg_details_share_hint">Basangize ibi igihe utanga raporo y\'ikibazo.</string>
+    <plurals name="msg_sync_updated_minutes_ago">
+        <item quantity="one">Byavuguruwe hashize umunota %d</item>
+        <item quantity="other">Byavuguruwe hashize iminota %d</item>
+    </plurals>
+    <plurals name="msg_sync_updated_hours_ago">
+        <item quantity="one">Byavuguruwe hashize isaha %d</item>
+        <item quantity="other">Byavuguruwe hashize amasaha %d</item>
+    </plurals>
+    <plurals name="msg_sync_updated_days_ago">
+        <item quantity="one">Byavuguruwe hashize umunsi %d</item>
+        <item quantity="other">Byavuguruwe hashize iminsi %d</item>
+    </plurals>
 </resources>

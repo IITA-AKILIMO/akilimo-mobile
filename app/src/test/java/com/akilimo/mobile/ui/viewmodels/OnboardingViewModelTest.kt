@@ -230,6 +230,40 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `recommendation language defaults to the language picked at the start`() = runTest {
+        coEvery { userRepo.getUser("user1") } returns null
+        every { appSettings.languageTag } returns "sw-TZ"
+
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertEquals("sw", viewModel.state.value.recommendationLanguage)
+    }
+
+    @Test
+    fun `recommendation language is English for a language advice is not offered in`() = runTest {
+        coEvery { userRepo.getUser("user1") } returns null
+        every { appSettings.languageTag } returns "rw-RW"
+
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertEquals("en", viewModel.state.value.recommendationLanguage)
+    }
+
+    @Test
+    fun `a saved recommendation language is kept`() = runTest {
+        coEvery { userRepo.getUser("user1") } returns
+            AkilimoUser(id = 1, userName = "user1", recommendationLanguage = "en")
+        every { appSettings.languageTag } returns "sw-TZ"
+
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+
+        assertEquals("en", viewModel.state.value.recommendationLanguage)
+    }
+
+    @Test
     fun `loadInitialState includes AREA_UNIT section when rememberAreaUnit is false`() = runTest {
         every { appSettings.rememberAreaUnit } returns false
         coEvery { userRepo.getUser("user1") } returns null

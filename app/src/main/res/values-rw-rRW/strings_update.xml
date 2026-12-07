@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lbl_update_required">Hakenewe ivugurura</string>
+    <string name="msg_update_required">Iyi verisiyo ya AKILIMO ntigikoreshwa. Nyamuneka vugurura porogaramu kugira ngo ukomeze.</string>
+    <string name="lbl_update_available">Ivugurura rirahari</string>
+    <string name="msg_update_available">Verisiyo nshya ya AKILIMO irahari.</string>
+    <string name="lbl_update_now">Vugurura</string>
+    <string name="lbl_update_later">Nyuma</string>
+    <string name="lbl_update_downloaded">Ivugurura ryakuwe</string>
+    <string name="msg_update_downloaded">Ongera ufungure AKILIMO kugira ngo ivugurura rirangire.</string>
+    <string name="lbl_update_restart">Ongera ufungure</string>
+</resources>

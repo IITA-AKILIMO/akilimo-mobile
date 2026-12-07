@@ -20,6 +20,8 @@ on:
       - '**/*.gradle*'
       - 'gradle.properties'
       - 'gradle/**'
+      - 'scripts/check_translations.py'
+      - 'scripts/translation_allowlist.txt'
   workflow_dispatch:
 
 # Only the push trigger runs these checks: the check on a pull request is the push run on its head commit, so it is never
@@ -69,7 +71,7 @@ jobs:
         with:
           path: .ci-passed
           lookup-only: true
-          key: ci-passed-${{ hashFiles('app/src/**', 'app/schemas/**', 'app/*.xml', 'app/*.yml', 'app/*.pro', 'app/*.json', '**/*.gradle*', 'gradle.properties', 'gradle/**', '.github/workflows/unit-test.yml') }}
+          key: ci-passed-${{ hashFiles('app/src/**', 'app/schemas/**', 'app/*.xml', 'app/*.yml', 'app/*.pro', 'app/*.json', '**/*.gradle*', 'gradle.properties', 'gradle/**', 'scripts/check_translations.py', 'scripts/translation_allowlist.txt', '.github/workflows/unit-test.yml') }}
 
       - name: Note the decision
         env:
@@ -114,6 +116,11 @@ jobs:
       # The Mapbox token comes from the environment (settings.gradle.kts reads it), not from -P on the command line.
       - name: Run unit tests, lint & detekt
         run: ./gradlew testDebugUnitTest lintDebug detekt --continue --build-cache
+
+      # Every English string needs a Kiswahili and Kinyarwanda one (legal keys are allow-listed).
+      - name: Check translations
+        if: always()
+        run: python3 scripts/check_translations.py
 
       # Plain git instead of tj-actions/verify-changed-files (compromised in 2025). Runs even when the checks above failed.
       - name: Fail on Room schema drift

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lbl_profile">Umwirondoro</string>
+    <string name="msg_hub_recommendations_desc">Bona inama ku murima wawe</string>
+    <string name="msg_hub_profile_desc">Amakuru yawe bwite</string>
+    <string name="lbl_your_farm">Umurima wawe</string>
+    <string name="lbl_edit_farm">Hindura umurima wawe</string>
+    <string name="msg_hub_farm_desc">Aho uherereye, ingano y\'umurima n\'ishoramari</string>
+    <string name="msg_hub_settings_desc">Ururimi, isura, amakuru</string>
+</resources>

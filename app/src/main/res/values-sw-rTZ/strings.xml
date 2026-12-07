@@ -15,4 +15,29 @@
     <string name="lbl_confirm_app_exit">Una uhakika unataka kutoka?</string>
     <string name="lbl_exit_application">Toka Kwenye Programu</string>
     <string name="lbl_selected">Imechaguliwa</string>
+
+    <string name="msg_sync_offline">Hujaunganishwa — inaonyesha data iliyohifadhiwa</string>
+    <string name="msg_sync_running">Inasasisha data…</string>
+    <string name="msg_sync_failed">Imeshindwa kusasisha — inaonyesha data iliyohifadhiwa</string>
+    <string name="msg_sync_never">Bado haijasasishwa</string>
+    <string name="msg_sync_updated_just_now">Imesasishwa sasa hivi</string>
+    <string name="cd_show_as_list">Onyesha kama orodha</string>
+    <string name="cd_show_as_grid">Onyesha kama gridi</string>
+    <string name="lbl_technical_details">Maelezo ya kiufundi</string>
+    <string name="lbl_copy_details">Nakili maelezo</string>
+    <string name="msg_details_copied">Maelezo yamenakiliwa</string>
+    <string name="lbl_technical_response">Jibu la seva</string>
+    <string name="msg_details_share_hint">Shiriki haya unaporipoti tatizo.</string>
+    <plurals name="msg_sync_updated_minutes_ago">
+        <item quantity="one">Imesasishwa dakika %d iliyopita</item>
+        <item quantity="other">Imesasishwa dakika %d zilizopita</item>
+    </plurals>
+    <plurals name="msg_sync_updated_hours_ago">
+        <item quantity="one">Imesasishwa saa %d iliyopita</item>
+        <item quantity="other">Imesasishwa saa %d zilizopita</item>
+    </plurals>
+    <plurals name="msg_sync_updated_days_ago">
+        <item quantity="one">Imesasishwa siku %d iliyopita</item>
+        <item quantity="other">Imesasishwa siku %d zilizopita</item>
+    </plurals>
 </resources>
