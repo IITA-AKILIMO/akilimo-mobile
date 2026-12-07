@@ -197,9 +197,12 @@
     <string name="msg_steps_left">Hatua %1$d zimebaki. Zikamilishe kwa ushauri sahihi zaidi.</string>
     <string name="msg_all_steps_done">Hatua zote zimekamilika</string>
     <string name="lbl_available">Zinazopatikana</string>
-    <string name="lbl_incomplete_steps_title">Baadhi ya hatua hazijakamilika</string>
-    <string name="msg_incomplete_steps">Hatua hizi hazijakamilika:\n%1$s\n\nAKILIMO itatumia thamani chaguo-msingi kwa hizo, kwa hivyo ushauri unaweza kuwa si sahihi sana.</string>
-    <string name="lbl_continue_anyway">Endelea hata hivyo</string>
+    <plurals name="title_steps_left_blocking">
+        <item quantity="one">Hatua %d imebaki kabla ya kuendelea</item>
+        <item quantity="other">Hatua %d zimebaki kabla ya kuendelea</item>
+    </plurals>
+    <string name="msg_steps_left_blocking_hint">Kamilisha hatua zilizowekwa alama nyekundu, kisha jaribu tena.</string>
+    <string name="lbl_status_needed">Inahitajika</string>
     <string name="lbl_status_completed">Imekamilika</string>
     <string name="lbl_status_in_progress">Inaendelea</string>
     <string name="lbl_status_not_started">Haijaanza</string>

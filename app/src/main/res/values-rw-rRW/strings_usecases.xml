@@ -197,9 +197,12 @@
     <string name="msg_steps_left">Hasigaye intambwe %1$d. Zirangize kugira ngo inama ibe nyayo kurushaho.</string>
     <string name="msg_all_steps_done">Intambwe zose zararangiye</string>
     <string name="lbl_available">Ziboneka</string>
-    <string name="lbl_incomplete_steps_title">Hari intambwe zitararangira</string>
-    <string name="msg_incomplete_steps">Izi ntambwe ntizirarangira:\n%1$s\n\nAKILIMO izakoresha agaciro gasanzwe kuri zo, bityo inama ishobora kutaba nyayo cyane.</string>
-    <string name="lbl_continue_anyway">Komeza uko biri kose</string>
+    <plurals name="title_steps_left_blocking">
+        <item quantity="one">Hasigaye intambwe %d mbere yo gukomeza</item>
+        <item quantity="other">Hasigaye intambwe %d mbere yo gukomeza</item>
+    </plurals>
+    <string name="msg_steps_left_blocking_hint">Rangiza intambwe zanditseho umutuku, hanyuma ugerageze nanone.</string>
+    <string name="lbl_status_needed">Irakenewe</string>
     <string name="lbl_status_completed">Yarangiye</string>
     <string name="lbl_status_in_progress">Irakomeje</string>
     <string name="lbl_status_not_started">Ntiratangira</string>

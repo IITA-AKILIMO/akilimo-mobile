@@ -38,9 +38,12 @@
     <string name="msg_steps_left">%1$d steps left. Complete them for more accurate advice.</string>
     <string name="msg_all_steps_done">All steps are done</string>
     <string name="lbl_available">Available</string>
-    <string name="lbl_incomplete_steps_title">Some steps are not complete</string>
-    <string name="msg_incomplete_steps">These steps are not complete:\n%1$s\n\nAKILIMO will use default values for them, so the advice may be less accurate.</string>
-    <string name="lbl_continue_anyway">Continue anyway</string>
+    <plurals name="title_steps_left_blocking">
+        <item quantity="one">%d step left before you can continue</item>
+        <item quantity="other">%d steps left before you can continue</item>
+    </plurals>
+    <string name="msg_steps_left_blocking_hint">Finish the steps marked in red, then try again.</string>
+    <string name="lbl_status_needed">Needed</string>
     <string name="lbl_status_completed">Completed</string>
     <string name="lbl_status_in_progress">In progress</string>
     <string name="lbl_status_not_started">Not started</string>
