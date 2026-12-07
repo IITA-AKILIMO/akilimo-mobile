@@ -95,6 +95,8 @@ object ApiClient {
                         chain.proceed(request)
                     }
                 }
+                // App identity headers (package, version, request id, cert hash...) on every request
+                addInterceptor(AppRequestHeadersInterceptor(context))
             }
             .apply {
                 // A signed-in farmer's token, read on every call so a sign-in or sign-out applies at once
