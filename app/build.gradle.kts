@@ -1,3 +1,4 @@
+import io.sentry.android.gradle.extensions.InstrumentationFeature
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -173,6 +174,9 @@ android {
             // No code loads resources by dynamic name (checked: no getIdentifier in src/main), so shrinking is safe;
             // re-check this if that changes, and add res/raw/keep.xml for any dynamically loaded resource.
             isShrinkResources = true
+            // GlitchTip environment tag: SENTRY_ENVIRONMENT from .env / env var / -P property, default "production"
+            manifestPlaceholders["sentryEnvironment"] =
+                releaseInput("SENTRY_ENVIRONMENT").orNull?.takeIf { it.isNotBlank() } ?: "production"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -183,6 +187,8 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             isDebuggable = true
+            manifestPlaceholders["sentryEnvironment"] =
+                releaseInput("SENTRY_ENVIRONMENT").orNull?.takeIf { it.isNotBlank() } ?: "development"
             resValue("string", "PORT_NUMBER", "9085")
         }
     }
@@ -306,6 +312,12 @@ sentry {
     // (incl. sentry-okhttp) matches. Mixed versions make Sentry.init throw at startup.
     autoInstallation {
         sentryVersion.set(libs.versions.sentry.asProvider().get())
+    }
+    // No OKHTTP auto-instrumentation: it adds SentryOkHttpInterceptor to EVERY client (weather, geocoding),
+    // putting third-party API keys from the URL query into breadcrumbs and bypassing the per-endpoint
+    // capture rules in ApiClient. ApiClient adds the interceptor itself, for AKILIMO calls only.
+    tracingInstrumentation {
+        features.set(setOf(InstrumentationFeature.DATABASE, InstrumentationFeature.FILE_IO, InstrumentationFeature.COMPOSE))
     }
     includeProguardMapping.set(true)
     autoUploadProguardMapping.set(sentryTokenSet)
