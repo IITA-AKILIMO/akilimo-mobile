@@ -115,6 +115,8 @@ fun FertilizerScreen(
             isGridLayout = grid,
             onClick = { sheetFertilizerId = fertilizer.id },
             imageColorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+            // Bag icon is 35% smaller in the grid
+            gridImageScale = 0.65f,
             modifier = modifier,
             // Several fertilizers can be selected at once
             role = Role.Checkbox
