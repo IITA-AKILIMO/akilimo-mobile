@@ -24,6 +24,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -222,6 +226,13 @@ private fun SignedOutContent(state: AccountViewModel.UiState, navController: Nav
         }
         Spacer(Modifier.height(AkilimoSpacing.md))
         OutlinedButton(onClick = google, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+            Icon(
+                painter = painterResource(R.drawable.ic_google_logo),
+                contentDescription = null, // decorative: the button text already says it
+                tint = Color.Unspecified, // keep the brand colours
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(AkilimoSpacing.xs))
             Text(stringResource(R.string.account_btn_google))
         }
     }
