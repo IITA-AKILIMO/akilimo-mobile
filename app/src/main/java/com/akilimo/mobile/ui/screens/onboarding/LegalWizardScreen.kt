@@ -99,7 +99,10 @@ fun LegalWizardScreen(
                 onBack = { currentStepIndex-- },
                 onNext = {
                     if (currentStepIndex == STEP_LANGUAGE) {
-                        // The language is applied as soon as it is picked, so the wizard already shows in it
+                        // A new pick is applied as soon as it is made. Saving again here covers the language the phone already
+                        // uses, which is never tapped: without it the saved language stays at its English default and the
+                        // recommendations would be asked for in English
+                        languageViewModel.chooseLanguage(languageTag) {}
                         currentStepIndex++
                     } else if (currentStepIndex == STEP_DISCLAIMER) {
                         if (state.disclaimerRead) {
