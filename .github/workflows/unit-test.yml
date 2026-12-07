@@ -20,6 +20,8 @@ on:
       - '**/*.gradle*'
       - 'gradle.properties'
       - 'gradle/**'
+      - 'scripts/check_translations.py'
+      - 'scripts/translation_allowlist.txt'
   workflow_dispatch:
 
 # Only the push trigger runs these checks: the check on a pull request is the push run on its head commit, so it is never
@@ -69,7 +71,7 @@ jobs:
         with:
           path: .ci-passed
           lookup-only: true
-          key: ci-passed-${{ hashFiles('app/src/**', 'app/schemas/**', 'app/*.xml', 'app/*.yml', 'app/*.pro', 'app/*.json', '**/*.gradle*', 'gradle.properties', 'gradle/**', '.github/workflows/unit-test.yml') }}
+          key: ci-passed-${{ hashFiles('app/src/**', 'app/schemas/**', 'app/*.xml', 'app/*.yml', 'app/*.pro', 'app/*.json', '**/*.gradle*', 'gradle.properties', 'gradle/**', 'scripts/check_translations.py', 'scripts/translation_allowlist.txt', '.github/workflows/unit-test.yml') }}
 
       - name: Note the decision
         env:
