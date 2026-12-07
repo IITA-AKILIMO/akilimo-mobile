@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
+import com.akilimo.mobile.ui.components.compose.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -64,14 +64,6 @@ fun SaveBottomBar(
                 .padding(AkilimoSpacing.md)
                 .heightIn(min = 56.dp)
                 .semantics { if (isLoading) stateDescription = loadingDescription },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                // Opaque, readable disabled colours (default M3 38% alpha is too faint outdoors)
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-            shape = MaterialTheme.shapes.medium
         ) {
             if (isLoading) {
                 CircularProgressIndicator(

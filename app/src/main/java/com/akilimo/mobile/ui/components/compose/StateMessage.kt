@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material3.Button
+import com.akilimo.mobile.ui.components.compose.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -99,7 +99,7 @@ fun StateMessage(
         }
         if (technicalDetail != null) TechnicalDetail(technicalDetail, technicalBody)
         if (actionLabel != null) {
-            Button(onClick = onAction, shape = MaterialTheme.shapes.medium) { Text(actionLabel) }
+            Button(onClick = onAction) { Text(actionLabel) }
         }
     }
 }
