@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.time.LocalDateTime
 
 plugins {
     alias(libs.plugins.android.application)
@@ -14,10 +13,19 @@ plugins {
     alias(libs.plugins.detekt)
     // alias(libs.plugins.firebase.crashlytics)
 }
-fun q(v: String?) = "\"${v?.trim()?.removeSurrounding("\"")}\""
+// Quotes a value as a Java string literal for buildConfigField (escapes backslashes, quotes, newlines).
+fun q(v: String?): String {
+    val clean = v.orEmpty().trim().removeSurrounding("\"")
+    val escaped = clean
+        .replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n")
+        .replace("\r", "")
+    return "\"" + escaped + "\""
+}
 
 tasks.named("sonar") {
-    dependsOn("lint", "detekt")
+    dependsOn("lintDebug", "detekt")
 }
 
 
@@ -30,7 +38,7 @@ tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
     reports {
         xml {
             required.set(true)
-            outputLocation.set(layout.buildDirectory.file("reports/detekt/detekt.xml").get().asFile)
+            outputLocation.set(layout.buildDirectory.file("reports/detekt/detekt.xml"))
         }
         html {
             required.set(false)
@@ -48,16 +56,15 @@ sonar {
         property("sonar.host.url", env.SONAR_HOST_URL.value)
         property("sonar.token", env.SONAR_TOKEN.value)
 
-        property("sonar.sources", "src")
+        property("sonar.sources", "src/main")
+        property("sonar.tests", "src/test,src/androidTest")
         property("sonar.sourceEncoding", "UTF-8")
-
-        property("sonar.test.inclusions", "**/*Test*/**")
         property(
             "sonar.exclusions",
             listOf(
-                " **/generated/**",
-                " **/build/**",
-                " **/debug/**",
+                "**/generated/**",
+                "**/build/**",
+                "**/debug/**",
                 "**/.gradle/**",
                 "**/androidTest/**",
                 "**/R.class",
@@ -163,8 +170,9 @@ android {
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
-            isShrinkResources =
-                true // country_data loads flag drawables by name; enable only with keep rules
+            // No code loads resources by dynamic name (checked: no getIdentifier in src/main), so shrinking is safe;
+            // re-check this if that changes, and add res/raw/keep.xml for any dynamically loaded resource.
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -208,64 +216,91 @@ android {
 }
 
 
-fun computeVersionName(): String {
-    val now = LocalDateTime.now()
+// Release inputs are read through Gradle providers (config-cache tracked). A -P property wins over the
+// environment variable of the same name; build-apk.yml passes both. A .env file is the last fallback (local use).
+fun releaseInput(name: String): Provider<String> =
+    providers.gradleProperty(name)
+        .orElse(providers.environmentVariable(name))
+        .orElse(providers.provider { env.fetchOrNull(name) })
 
-    val defaultMajor = 30
-    var defaultMinor = now.monthValue
-    var defaultBuild = now.dayOfMonth
-
-    val branch = System.getenv("BRANCH_NAME") ?: "dev"
-    if (branch == "dev") {
-        defaultMinor = 0
-        defaultBuild = 0
-    }
-
-    val major = System.getenv("VERSION_MAJOR")?.toIntOrNull() ?: defaultMajor
-    val minor = System.getenv("VERSION_MINOR")?.toIntOrNull() ?: defaultMinor
-    val build = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: defaultBuild
-
-    return "%d.%d.%d".format(major, minor, build)
+// RELEASE_VERSION (the git tag) is the version name. Without it the name is deterministic (no clock):
+// VERSION_MAJOR.VERSION_MINOR.BUILD_NUMBER, defaulting to 30.0.0.
+fun computeBuildNumber(): String {
+    releaseInput("RELEASE_VERSION").orNull?.takeIf { it.isNotBlank() }?.let { return it }
+    val major = releaseInput("VERSION_MAJOR").orNull?.toIntOrNull() ?: 30
+    val minor = releaseInput("VERSION_MINOR").orNull?.toIntOrNull() ?: 0
+    val build = releaseInput("BUILD_NUMBER").orNull?.toIntOrNull() ?: 0
+    return "$major.$minor.$build"
 }
 
-fun computeBuildNumber(): String = System.getenv("RELEASE_VERSION") ?: computeVersionName()
+// 1 is only a local-development placeholder; validateReleaseConfig rejects it for CI release builds.
+fun computeVersionCode(): Int = releaseInput("VERSION_CODE").orNull?.toIntOrNull() ?: 1
 
-// Records the release tag in the tracked nextrelease.txt. A task, so it runs on real builds
-// instead of on every Gradle configuration (IDE syncs included).
+// Records the release tag for tooling that wants it. Written under build/, never into the source tree,
+// and not hooked to preBuild so IDE syncs and debug builds do not run it. (The tracked nextrelease.txt
+// is no longer rewritten by the build.)
 val writeNextRelease = tasks.register("writeNextRelease") {
     val tag = computeBuildNumber()
-    val out = rootProject.layout.projectDirectory.file("nextrelease.txt")
+    val out = layout.buildDirectory.file("release/nextrelease.txt")
     inputs.property("tag", tag)
     outputs.file(out)
     doLast {
-        out.asFile.writeText(tag)
+        out.get().asFile.apply { parentFile.mkdirs() }.writeText(tag)
         logger.lifecycle("Current build tag is: $tag")
     }
 }
-tasks.named("preBuild") { dependsOn(writeNextRelease) }
 
-fun computeVersionCode(): Int {
-    val code = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-    println("Version code is $code")
-    return code
-}
+// Sentry/GlitchTip uploads and their checks only apply in CI (CI=true), so a token left in a developer's
+// shell never triggers an upload. An empty value (secret not set in CI) counts as no token.
+val sentryTokenSet =
+    providers.environmentVariable("CI").map { it == "true" }.orElse(false)
+        .zip(providers.environmentVariable("SENTRY_AUTH_TOKEN").map { it.isNotBlank() }.orElse(false)) { ci, token -> ci && token }
 
-// A release without a Mapbox token ships with no map (the app degrades gracefully, but the farmer
-// loses map picking). Fail in CI so it is never released by accident; warn on local builds.
-gradle.taskGraph.whenReady {
-    val buildsRelease =
-        allTasks.any { it.project == project && it.name.matches(Regex("(assemble|bundle|package)Release")) }
-    if (buildsRelease && env.MAPBOX_RUNTIME_TOKEN.orElse("").isBlank()) {
-        val message = "MAPBOX_RUNTIME_TOKEN is not set: this release will have no map."
-        if (System.getenv("CI") == "true") throw GradleException(message) else logger.warn("WARNING: $message")
+// Guards for builds that can reach Google Play. Replaces gradle.taskGraph.whenReady (not configuration-cache
+// friendly) with a task attached to the release packaging tasks. In CI (CI=true) problems fail the build;
+// locally they only warn.
+val validateReleaseConfig = tasks.register("validateReleaseConfig") {
+    val isCi = providers.environmentVariable("CI").map { it == "true" }.orElse(false)
+    val versionCodeInput = releaseInput("VERSION_CODE")
+    val mapboxToken = env.MAPBOX_RUNTIME_TOKEN.orElse("")
+    val sentryToken = sentryTokenSet
+    val sentryEnv = listOf("SENTRY_URL", "SENTRY_ORG", "SENTRY_PROJECT").associateWith { providers.environmentVariable(it) }
+    val debugSigning = providers.gradleProperty("signReleaseWithDebugKey").isPresent
+    doLast {
+        val ci = isCi.get()
+        val problems = mutableListOf<String>()
+        val code = versionCodeInput.orNull?.toIntOrNull()
+        if (code == null || code <= 1) {
+            problems += "VERSION_CODE is missing or <= 1 (got '${versionCodeInput.orNull}'): Play would reject or mis-order this build."
+        } else if (code > 2_100_000_000) {
+            problems += "VERSION_CODE $code exceeds the Google Play maximum of 2100000000."
+        }
+        if (mapboxToken.isBlank()) problems += "MAPBOX_RUNTIME_TOKEN is not set: this release will have no map."
+        if (debugSigning) problems += "-PsignReleaseWithDebugKey is set: the release would be signed with the debug key."
+        if (!ci) {
+            // Sentry checks and uploads are CI-only.
+        } else if (!sentryToken.get()) {
+            problems += "SENTRY_AUTH_TOKEN is not set: R8 mapping and native symbols will not be uploaded."
+        } else {
+            // A token without these makes sentry-cli fail, or upload to sentry.io instead of GlitchTip.
+            val missing = listOf("SENTRY_URL", "SENTRY_ORG", "SENTRY_PROJECT").filter { sentryEnv.getValue(it).orNull.isNullOrBlank() }
+            if (missing.isNotEmpty()) problems += "SENTRY_AUTH_TOKEN is set but ${missing.joinToString()} missing: the mapping upload would fail or go to the wrong server."
+        }
+        // The Sentry upload is skippable in CI, everything else must hold.
+        val fatal = problems.filterNot { it.startsWith("SENTRY_AUTH_TOKEN is not set") }
+        problems.forEach { logger.warn("WARNING: $it") }
+        if (ci && fatal.isNotEmpty()) {
+            throw GradleException("Release build blocked in CI:\n" + fatal.joinToString("\n") { " - $it" })
+        }
     }
+}
+tasks.configureEach {
+    if (name.matches(Regex("(assemble|bundle|package)Release"))) dependsOn(validateReleaseConfig)
 }
 
 // With R8 on, Sentry needs the mapping file to de-obfuscate stack traces. Upload only when
 // credentials exist (SENTRY_AUTH_TOKEN, plus SENTRY_ORG / SENTRY_PROJECT read by sentry-cli),
 // so local and CI builds without them still succeed. An empty value (secret not set in CI) counts as no token.
-val sentryTokenSet =
-    providers.environmentVariable("SENTRY_AUTH_TOKEN").map { it.isNotBlank() }.orElse(false)
 sentry {
     // The plugin auto-installs sentry-android; pin it to the catalog version so every Sentry module
     // (incl. sentry-okhttp) matches. Mixed versions make Sentry.init throw at startup.
