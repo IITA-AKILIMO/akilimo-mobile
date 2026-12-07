@@ -2,7 +2,7 @@ package com.akilimo.mobile.repos
 
 import com.akilimo.mobile.dao.AkilimoUserDao
 import com.akilimo.mobile.entities.AkilimoUser
-import io.sentry.Sentry
+import com.akilimo.mobile.network.reportError
 
 class AkilimoUserRepo(private val dao: AkilimoUserDao) {
     suspend fun saveOrUpdateUser(user: AkilimoUser, userName: String) {
@@ -20,6 +20,6 @@ class AkilimoUserRepo(private val dao: AkilimoUserDao) {
 
     suspend fun getUser(userName: String): AkilimoUser? =
         runCatching { dao.findOne(userName) }
-            .onFailure { ex -> Sentry.captureException(ex) }
+            .onFailure { ex -> reportError(ex) }
             .getOrNull()
 }
