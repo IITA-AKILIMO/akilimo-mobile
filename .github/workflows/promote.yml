@@ -201,7 +201,7 @@ jobs:
     steps:
       - name: Promote beta to production
         id: promote
-        uses: yasserstudio/gpc-action@v1.1.8
+        uses: yasserstudio/gpc-action@v1.1.9
         with:
           service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
           package-name: ${{ vars.APP_PACKAGE }}
