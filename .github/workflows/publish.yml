@@ -127,7 +127,7 @@ jobs:
       # looks for these, and promote.yml turns it into the final release once the build is on production.
       - name: Mark release as on beta
         id: mark_beta
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: ${{ inputs.version }}
           draft: false

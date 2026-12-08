@@ -233,7 +233,7 @@ jobs:
 
       # Finalize the pre-release and mark it as the latest GitHub Release.
       - name: Make the GitHub Release final
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: ${{ inputs.version }}
           prerelease: false

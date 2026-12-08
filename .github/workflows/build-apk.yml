@@ -205,7 +205,7 @@ jobs:
       # "Latest", until promote.yml puts the build on production.
       - name: Upload release assets
         id: upload_assets
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: ${{ needs.version.outputs.version }}
           name: "Build ${{ needs.version.outputs.version }}"
