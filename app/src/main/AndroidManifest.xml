@@ -47,12 +47,21 @@
         <meta-data
             android:name="io.sentry.dsn"
             android:value="https://89c2d4c293ca485cbfdd5940568939b2@sentry.munywele.co.ke/1" />
+        <!-- Separates dev/test events from production in GlitchTip (set per build type in app/build.gradle.kts) -->
+        <meta-data
+            android:name="io.sentry.environment"
+            android:value="${sentryEnvironment}" />
         <meta-data
             android:name="io.sentry.traces.sample-rate"
             android:value="0.01" />
         <meta-data
             android:name="io.sentry.send-default-pii"
             android:value="false" />
+        <!-- Compose cancels a screen's coroutines when it leaves composition: expected, not an error.
+             Comma-separated regexes matched against the event/exception message. -->
+        <meta-data
+            android:name="io.sentry.ignored-errors"
+            android:value="The coroutine scope left the composition" />
         <!-- Push notifications (FCM topics) -->
         <service
             android:name=".notifications.AkilimoMessagingService"

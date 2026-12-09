@@ -8,6 +8,7 @@ import com.akilimo.mobile.BuildConfig
 import com.akilimo.mobile.R
 import com.squareup.moshi.Moshi
 import io.sentry.Sentry
+import io.sentry.HttpStatusCodeRange
 import io.sentry.okhttp.SentryOkHttpInterceptor
 import okhttp3.Cache
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -94,6 +95,8 @@ object ApiClient {
                         chain.proceed(request)
                     }
                 }
+                // App identity headers (package, version, request id, cert hash...) on every request
+                addInterceptor(AppRequestHeadersInterceptor(context))
             }
             .apply {
                 // A signed-in farmer's token, read on every call so a sign-in or sign-out applies at once
@@ -129,8 +132,17 @@ object ApiClient {
             .addInterceptor(SafeNetworkInterceptor())
             .addInterceptor(RetryInterceptor())
             .apply {
-                // Breadcrumbs for AKILIMO calls only: third-party calls carry API keys in the URL query
-                if (sendAkilimoApiKey) addInterceptor(SentryOkHttpInterceptor())
+                // Breadcrumbs for AKILIMO calls only: third-party calls carry API keys in the URL query.
+                // Only 5xx on the compute endpoint become Sentry issues; other backend outages are breadcrumbs only.
+                if (sendAkilimoApiKey) {
+                    addInterceptor(
+                        SentryOkHttpInterceptor(
+                            captureFailedRequests = true,
+                            failedRequestStatusCodes = listOf(HttpStatusCodeRange(500, 599)),
+                            failedRequestTargets = listOf(".*/v1/recommendations/compute.*"),
+                        )
+                    )
+                }
             }
             .apply {
                 // Added after RetryInterceptor so every attempt is logged, not just the first
