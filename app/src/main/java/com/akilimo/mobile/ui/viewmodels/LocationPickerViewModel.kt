@@ -13,6 +13,7 @@ import com.akilimo.mobile.repos.CoverageRepo
 import com.akilimo.mobile.utils.CoverageArea
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.akilimo.mobile.network.reportError
 import io.sentry.Sentry
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -184,7 +185,7 @@ class LocationPickerViewModel @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            Sentry.captureException(e)
+            reportError(e)
         }
     }
 }

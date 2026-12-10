@@ -53,6 +53,8 @@ fun SelectionCard(
     modifier: Modifier = Modifier,
     imageColorFilter: ColorFilter? = null,
     role: Role = Role.RadioButton,
+    // Grid layout only: fraction of the card width the image takes (1f = full width)
+    gridImageScale: Float = 1f,
 ) {
     val shape = MaterialTheme.shapes.medium
     // Card(onClick) clips its ripple to [shape] without clipping the elevation shadow.
@@ -87,7 +89,7 @@ fun SelectionCard(
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             if (isGridLayout) {
-                GridContent(imageRes, title, subtitle, description, imageColorFilter)
+                GridContent(imageRes, title, subtitle, description, imageColorFilter, gridImageScale)
             } else {
                 ListContent(imageRes, title, subtitle, description, imageColorFilter)
             }
@@ -118,7 +120,8 @@ private fun GridContent(
     title: String,
     subtitle: String?,
     description: String?,
-    imageColorFilter: ColorFilter? = null
+    imageColorFilter: ColorFilter? = null,
+    imageScale: Float = 1f,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -131,7 +134,7 @@ private fun GridContent(
             contentScale = ContentScale.Fit,
             colorFilter = imageColorFilter,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth(imageScale)
                 .aspectRatio(1f)
                 .padding(AkilimoSpacing.sm)
         )

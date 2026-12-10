@@ -3,6 +3,7 @@ package com.akilimo.mobile.repos
 import com.akilimo.mobile.data.AppSettingsDataStore
 import com.akilimo.mobile.entities.AdviceCompletion
 import com.akilimo.mobile.entities.AkilimoUser
+import com.akilimo.mobile.entities.CurrentPractice
 import com.akilimo.mobile.entities.FieldOperationCost
 import com.akilimo.mobile.entities.ProduceMarket
 import com.akilimo.mobile.entities.SelectedCassavaMarket
@@ -30,6 +31,7 @@ class StepStatusResolverTest {
     private val maizePerformanceRepo: MaizePerformanceRepo = mockk(relaxed = true)
     private val produceMarketRepo: ProduceMarketRepo = mockk(relaxed = true)
     private val costsRepo: FieldOperationCostsRepo = mockk(relaxed = true)
+    private val practiceRepo: CurrentPracticeRepo = mockk(relaxed = true)
 
     private lateinit var resolver: StepStatusResolver
 
@@ -43,9 +45,10 @@ class StepStatusResolverTest {
         coEvery { maizePerformanceRepo.getPerformanceForUser(1) } returns null
         coEvery { produceMarketRepo.getLastEntryForUser(1, any()) } returns null
         coEvery { costsRepo.getCostForUser(1) } returns null
+        coEvery { practiceRepo.getPracticeForUser(1) } returns null
         resolver = StepStatusResolver(
             userRepo, appSettings, fertilizerRepo, investmentRepo, cassavaMarketRepo, maizePerformanceRepo,
-            produceMarketRepo, costsRepo
+            produceMarketRepo, costsRepo, practiceRepo
         )
     }
 
@@ -139,6 +142,16 @@ class StepStatusResolverTest {
 
         coEvery { costsRepo.getCostForUser(1) } returns FieldOperationCost(userId = 1, manualRidgeCost = 5000.0)
         assertEquals(EnumStepStatus.COMPLETED, statusOf(task, completions))
+    }
+
+    @Test
+    fun `completed manual tillage step stays completed when the farmer does no manual tillage`() = runTest {
+        val task = EnumAdviceTask.MANUAL_TILLAGE_COST
+        coEvery { costsRepo.getCostForUser(1) } returns FieldOperationCost(userId = 1)
+        coEvery { practiceRepo.getPracticeForUser(1) } returns
+            CurrentPractice(userId = 1, performPloughing = false, performRidging = false)
+
+        assertEquals(EnumStepStatus.COMPLETED, statusOf(task, mapOf(completed(task))))
     }
 
     @Test

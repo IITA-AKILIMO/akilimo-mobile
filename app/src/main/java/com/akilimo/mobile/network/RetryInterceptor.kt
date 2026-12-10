@@ -58,7 +58,13 @@ class SafeNetworkInterceptor : Interceptor {
                 // The caller gave up; not an error worth reporting
                 Timber.d(e, "SafeNetworkInterceptor: call cancelled")
             } else {
-                Timber.e(e, "SafeNetworkInterceptor: Network error")
+                // Timber.e is auto-captured by Sentry's Timber integration and would bypass reportError's
+                // filtering, so expected failures (offline, DNS, timeouts) log at warning level instead.
+                if (e.isExpectedNetworkFailure()) {
+                    Timber.w(e, "SafeNetworkInterceptor: Network error")
+                } else {
+                    Timber.e(e, "SafeNetworkInterceptor: Network error")
+                }
                 reportError(e)
             }
             throw IOException("Network error", e)

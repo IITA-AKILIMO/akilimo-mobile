@@ -19,10 +19,10 @@ import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Button
+import com.akilimo.mobile.ui.components.compose.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.akilimo.mobile.ui.components.compose.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

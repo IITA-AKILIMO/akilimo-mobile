@@ -1,13 +1,16 @@
 package com.akilimo.mobile.ui.screens.recommendations
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +47,8 @@ import com.akilimo.mobile.navigation.SweetPotatoMarketRoute
 import com.akilimo.mobile.navigation.TractorAccessRoute
 import com.akilimo.mobile.navigation.WeedControlCostsRoute
 import com.akilimo.mobile.ui.components.compose.BackTopAppBar
+import com.akilimo.mobile.ui.components.compose.InfoCard
+import com.akilimo.mobile.ui.components.compose.InfoCardType
 import com.akilimo.mobile.ui.components.compose.ProgressSummaryCard
 import com.akilimo.mobile.ui.components.compose.SaveBottomBar
 import com.akilimo.mobile.ui.components.compose.popBackStackSafely
@@ -61,7 +66,10 @@ fun UseCaseScreen(
     val context = LocalContext.current
     val completionVm = hiltViewModel<AdviceCompletionViewModel>()
     val completions by completionVm.completions.collectAsStateWithLifecycle(initialValue = emptyMap())
-    var showIncompleteDialog by rememberSaveable { mutableStateOf(false) }
+    // Counts taps on Get recommendations that were blocked; > 0 turns on the missing-steps feedback
+    var blockedTaps by rememberSaveable { mutableIntStateOf(0) }
+    val haptics = LocalHapticFeedback.current
+    val listState = rememberLazyListState()
 
     // Re-check the saved answers each time the screen is shown again, e.g. after coming back from a step
     var resumeCount by remember { mutableIntStateOf(0) }
@@ -77,11 +85,11 @@ fun UseCaseScreen(
     val taskItems by produceState(storedItems, tasks, completions, resumeCount) {
         value = completionVm.resolveStatuses(tasks, completions)
     }
-    // The recommendation request falls back to defaults for any step not answered, so
-    // no step is strictly required. Instead of blocking, name the unfinished steps.
-    val incompleteLabels = AdviceCompletionViewModel.incompleteTasks(taskItems)
-        .map { it.label(context) }
-        .distinct()
+    // Every step is mandatory: while any is unfinished, Get recommendations is blocked and the dialog names them.
+    val incompleteTasks = AdviceCompletionViewModel.incompleteTasks(taskItems)
+    val showMissing = blockedTaps > 0 && incompleteTasks.isNotEmpty()
+    // Bring the banner into view on every blocked tap
+    LaunchedEffect(blockedTaps) { if (blockedTaps > 0) listState.animateScrollToItem(0) }
 
     // Observe completed_task results from Compose screens
     LaunchedEffect(Unit) {
@@ -131,12 +139,35 @@ fun UseCaseScreen(
             SaveBottomBar(
                 label = stringResource(R.string.lbl_get_recommendations),
                 onClick = {
-                    if (incompleteLabels.isEmpty()) openRecommendation() else showIncompleteDialog = true
+                    if (incompleteTasks.isEmpty()) {
+                        openRecommendation()
+                    } else {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        blockedTaps++
+                    }
                 }
             )
         }
     ) { padding ->
-        LazyColumn(contentPadding = padding) {
+        LazyColumn(contentPadding = padding, state = listState) {
+            if (showMissing) {
+                item(key = "missing") {
+                    InfoCard(
+                        title = pluralStringResource(
+                            R.plurals.title_steps_left_blocking,
+                            incompleteTasks.size,
+                            incompleteTasks.size
+                        ),
+                        message = stringResource(R.string.msg_steps_left_blocking_hint),
+                        icon = Icons.Outlined.ErrorOutline,
+                        type = InfoCardType.Error,
+                        modifier = Modifier.padding(
+                            horizontal = AkilimoSpacing.md,
+                            vertical = AkilimoSpacing.xs
+                        ),
+                    )
+                }
+            }
             if (taskItems.isNotEmpty()) {
                 item(key = "progress") {
                     val done = taskItems.count { it.second == EnumStepStatus.COMPLETED }
@@ -162,35 +193,10 @@ fun UseCaseScreen(
                     label = task.label(context),
                     status = status,
                     stepNumber = index + 1,
+                    highlightError = showMissing && task in incompleteTasks,
                     onClick = { navigateToTask(task) }
                 )
             }
         }
-    }
-
-    if (showIncompleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showIncompleteDialog = false },
-            title = { Text(stringResource(R.string.lbl_incomplete_steps_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.msg_incomplete_steps,
-                        incompleteLabels.joinToString(separator = "\n• ", prefix = "• ")
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showIncompleteDialog = false
-                    openRecommendation()
-                }) { Text(stringResource(R.string.lbl_continue_anyway)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showIncompleteDialog = false }) {
-                    Text(stringResource(R.string.lbl_cancel))
-                }
-            }
-        )
     }
 }

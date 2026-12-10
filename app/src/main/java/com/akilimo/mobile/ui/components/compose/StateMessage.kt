@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,18 +21,25 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material3.Button
+import com.akilimo.mobile.ui.components.compose.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -91,7 +99,7 @@ fun StateMessage(
         }
         if (technicalDetail != null) TechnicalDetail(technicalDetail, technicalBody)
         if (actionLabel != null) {
-            Button(onClick = onAction, shape = MaterialTheme.shapes.medium) { Text(actionLabel) }
+            Button(onClick = onAction) { Text(actionLabel) }
         }
     }
 }
@@ -111,6 +119,7 @@ private fun TechnicalDetail(detail: String, body: String?) {
     // JSON gets indented and coloured; anything else (an HTML error page) is shown as plain text
     val pretty = remember(body) { body?.let { prettyJson(it) } }
     val bodyText = pretty ?: body
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -122,7 +131,11 @@ private fun TechnicalDetail(detail: String, body: String?) {
             modifier = Modifier.padding(AkilimoSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(AkilimoSpacing.xs),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Collapsed by default: the farmer sees the plain message first; the header toggles the facts
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable(role = Role.Button) { expanded = !expanded },
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.BugReport,
                     contentDescription = null,
@@ -132,6 +145,11 @@ private fun TechnicalDetail(detail: String, body: String?) {
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f).padding(start = AkilimoSpacing.xs),
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
                 )
                 IconButton(
                     onClick = {
@@ -152,12 +170,12 @@ private fun TechnicalDetail(detail: String, body: String?) {
                     )
                 }
             }
-            CodeBlock {
+            if (expanded) CodeBlock {
                 facts.forEach { fact ->
                     Text(text = fact, style = codeStyle())
                 }
             }
-            if (bodyText != null) {
+            if (expanded && bodyText != null) {
                 Text(
                     text = stringResource(R.string.lbl_technical_response),
                     style = MaterialTheme.typography.labelSmall,
@@ -170,7 +188,7 @@ private fun TechnicalDetail(detail: String, body: String?) {
                     }
                 }
             }
-            Text(
+            if (expanded) Text(
                 text = stringResource(R.string.msg_details_share_hint),
                 style = MaterialTheme.typography.labelSmall,
             )
