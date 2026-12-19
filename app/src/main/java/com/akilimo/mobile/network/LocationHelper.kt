@@ -5,20 +5,36 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
-import android.os.Build
 import androidx.core.content.ContextCompat
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.sentry.Sentry
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class LocationHelper {
+/** Why the phone's own location could not be used; each maps to a localised message. */
+enum class LocationProblem { DISABLED, PERMISSION_DENIED, FAILED }
+
+/** One-shot lookup of the phone's approximate position (coarse location is enough to place a farm). */
+@Singleton
+class LocationHelper @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+) {
 
     companion object {
-        private const val LOCATION_MAX_AGE_MINUTES = 5L
+        private val LOCATION_MAX_AGE_MS = TimeUnit.MINUTES.toMillis(5)
+        private val LOCATION_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(10)
+
+        /** Whether the farmer has allowed location access. */
+        fun hasPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     sealed class LocationResult {
@@ -26,84 +42,52 @@ class LocationHelper {
         data class Error(val message: String) : LocationResult()
         object LocationDisabled : LocationResult()
         object PermissionDenied : LocationResult()
-    }
 
-    suspend fun getCurrentLocation(context: Context): LocationResult = when {
-        !isLocationEnabled(context) -> LocationResult.LocationDisabled
-        !hasLocationPermission(context) -> LocationResult.PermissionDenied
-        else -> try {
-            val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
-            val location = fusedLocationClient.lastLocation.await()
-
-            if (location != null && isValidLocation(location)) {
-                LocationResult.Success(location)
-            } else {
-                // Fallback to fresh location with timeout
-                withTimeoutOrNull(10_000) {
-                    getFreshLocation(context)
-                } ?: LocationResult.Error("Timeout getting fresh location")
-            }
-        } catch (e: SecurityException) {
-            Sentry.captureException(e)
-            LocationResult.Error("Location permission denied")
-        } catch (e: Exception) {
-            LocationResult.Error("Error getting location: ${e.message ?: "Unknown error"}")
+        /** The problem to show the farmer; null on success. */
+        fun toProblem(): LocationProblem? = when (this) {
+            is Success -> null
+            LocationDisabled -> LocationProblem.DISABLED
+            PermissionDenied -> LocationProblem.PERMISSION_DENIED
+            is Error -> LocationProblem.FAILED
         }
     }
 
-    private suspend fun getFreshLocation(context: Context): LocationResult {
-        return try {
-            val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
-            val cancellationTokenSource = CancellationTokenSource()
-            // Use getCurrentLocation API which is more battery efficient
-            val location = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                fusedLocationClient.getCurrentLocation(
-                    Priority.PRIORITY_HIGH_ACCURACY,
-                    cancellationTokenSource.token
-                ).await()
-            } else {
-                // Fallback for older versions
-                fusedLocationClient.lastLocation.await()
+    /** A recent fix if one exists, otherwise a fresh one, giving up after a timeout. */
+    suspend fun getCurrentLocation(): LocationResult = when {
+        !isLocationEnabled() -> LocationResult.LocationDisabled
+        !hasPermission(context) -> LocationResult.PermissionDenied
+        else -> {
+            val cancellation = CancellationTokenSource()
+            try {
+                val request = CurrentLocationRequest.Builder()
+                    .setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+                    .setMaxUpdateAgeMillis(LOCATION_MAX_AGE_MS)
+                    .setDurationMillis(LOCATION_TIMEOUT_MS)
+                    .build()
+                val location = LocationServices.getFusedLocationProviderClient(context)
+                    .getCurrentLocation(request, cancellation.token)
+                    .await()
+                if (location != null && (location.latitude != 0.0 || location.longitude != 0.0)) {
+                    LocationResult.Success(location)
+                } else {
+                    LocationResult.Error("Unable to get current location")
+                }
+            } catch (e: SecurityException) {
+                Sentry.captureException(e)
+                LocationResult.Error("Location permission denied")
+            } catch (e: Exception) {
+                LocationResult.Error("Error getting location: ${e.message ?: "Unknown error"}")
+            } finally {
+                cancellation.cancel()
             }
-
-            cancellationTokenSource.cancel()
-            if (location != null && isValidLocation(location)) {
-                LocationResult.Success(location)
-            } else {
-                LocationResult.Error("Unable to get current location")
-            }
-        } catch (e: SecurityException) {
-            Sentry.captureException(e)
-            LocationResult.Error("Location permission denied")
-        } catch (e: Exception) {
-            LocationResult.Error("Error getting fresh location: ${e.message ?: "Unknown error"}")
         }
     }
 
-    fun isLocationEnabled(context: Context): Boolean {
+    fun isLocationEnabled(): Boolean {
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
         return locationManager?.let {
             it.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
                     it.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
         } ?: false
-    }
-
-    fun hasLocationPermission(context: Context): Boolean {
-        return ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun isValidLocation(location: Location): Boolean {
-        val locationAge = System.currentTimeMillis() - location.time
-        val maxLocationAge = TimeUnit.MINUTES.toMillis(LOCATION_MAX_AGE_MINUTES)
-
-        return (location.latitude != 0.0 || location.longitude != 0.0) &&
-                locationAge < maxLocationAge
     }
 }

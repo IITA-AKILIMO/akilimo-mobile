@@ -19,6 +19,8 @@ import com.akilimo.mobile.enums.EnumInvestmentPref
 import com.akilimo.mobile.enums.EnumOperationMethod
 import com.akilimo.mobile.enums.EnumOperationType
 import com.akilimo.mobile.enums.EnumWeedControlMethod
+import com.akilimo.mobile.network.LocationHelper
+import com.akilimo.mobile.network.LocationProblem
 import com.akilimo.mobile.repos.AdviceCompletionRepo
 import com.akilimo.mobile.repos.AkilimoUserRepo
 import com.akilimo.mobile.repos.CoverageRepo
@@ -59,6 +61,7 @@ class OnboardingViewModel @Inject constructor(
     private val phoneNumbers: PhoneNumberHelper,
     private val pushTopicSync: PushTopicSync,
     private val pushDeviceSync: PushDeviceSync,
+    private val locationHelper: LocationHelper,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -98,6 +101,10 @@ class OnboardingViewModel @Inject constructor(
         val zoomLevel: Double = 12.0,
         /** Is the farm inside the area AKILIMO supports for [country]? UNKNOWN never blocks. */
         val locationCoverage: EnumCoverageStatus = EnumCoverageStatus.UNKNOWN,
+        /** Looking up the phone's position */
+        val isLocating: Boolean = false,
+        /** Why the phone's position could not be used; null when there is no problem */
+        val locationProblem: LocationProblem? = null,
         // Area Unit
         val areaUnit: EnumAreaUnit = EnumAreaUnit.ACRE,
         val farmSize: Double = 1.0,
@@ -146,6 +153,9 @@ class OnboardingViewModel @Inject constructor(
 
         // Location
         data class LocationUpdated(val lat: Double, val lng: Double, val zoom: Double) : Event
+        /** The farmer asked for the phone's position and location access is allowed */
+        object LocateRequested : Event
+        object LocationPermissionDenied : Event
 
         // Area Unit
         data class AreaUnitSelected(val unit: EnumAreaUnit) : Event
@@ -199,6 +209,9 @@ class OnboardingViewModel @Inject constructor(
     }
 
     companion object {
+        /** Zoom level once the farm is placed from the phone's position */
+        private const val GPS_ZOOM = 12.0
+
         /** Error keys in the order their fields appear on screen, used to find the first one */
         val FIELD_ORDER = listOf(
             "firstName", "lastName", "email", "phone", "gender", "interest", "rec_language",
@@ -319,6 +332,20 @@ class OnboardingViewModel @Inject constructor(
 
     private var coverageJob: Job? = null
 
+    private fun locateFarm() {
+        if (_state.value.isLocating) return
+        _state.update { it.copy(isLocating = true, locationProblem = null) }
+        viewModelScope.launch {
+            val result = locationHelper.getCurrentLocation()
+            _state.update { it.copy(isLocating = false) }
+            if (result is LocationHelper.LocationResult.Success) {
+                onEvent(Event.LocationUpdated(result.location.latitude, result.location.longitude, GPS_ZOOM))
+            } else {
+                _state.update { it.copy(locationProblem = result.toProblem()) }
+            }
+        }
+    }
+
     /**
      * Re-checks the saved farm location against the supported area of the selected country. A
      * location that was never set (0, 0) or a country without a known area stays UNKNOWN.
@@ -433,9 +460,20 @@ class OnboardingViewModel @Inject constructor(
 
             is Event.LocationUpdated -> {
                 _state.update {
-                    it.copy(latitude = event.lat, longitude = event.lng, zoomLevel = event.zoom)
+                    it.copy(
+                        latitude = event.lat,
+                        longitude = event.lng,
+                        zoomLevel = event.zoom,
+                        locationProblem = null,
+                    )
                 }
                 refreshLocationCoverage()
+            }
+
+            is Event.LocateRequested -> locateFarm()
+
+            is Event.LocationPermissionDenied -> _state.update {
+                it.copy(isLocating = false, locationProblem = LocationProblem.PERMISSION_DENIED)
             }
 
             is Event.AreaUnitSelected -> _state.update {

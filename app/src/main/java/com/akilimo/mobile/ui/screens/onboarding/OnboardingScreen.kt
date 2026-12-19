@@ -374,6 +374,8 @@ internal fun FarmLocationSection(
         zoomLevel = state.zoomLevel,
         country = state.country,
         coverage = state.locationCoverage,
+        isLocating = state.isLocating,
+        problem = state.locationProblem,
         error = state.errors["location"],
         onEvent = onEvent,
         navController = navController,
