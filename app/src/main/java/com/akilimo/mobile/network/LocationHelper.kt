@@ -58,7 +58,7 @@ class LocationHelper {
             // Use getCurrentLocation API which is more battery efficient
             val location = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 fusedLocationClient.getCurrentLocation(
-                    Priority.PRIORITY_HIGH_ACCURACY,
+                    Priority.PRIORITY_BALANCED_POWER_ACCURACY,
                     cancellationTokenSource.token
                 ).await()
             } else {
@@ -91,12 +91,8 @@ class LocationHelper {
     fun hasLocationPermission(context: Context): Boolean {
         return ContextCompat.checkSelfPermission(
             context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ) == PackageManager.PERMISSION_GRANTED
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
     private fun isValidLocation(location: Location): Boolean {

@@ -10,14 +10,7 @@ import androidx.fragment.app.FragmentActivity
 class PermissionHelper {
 
     fun hasLocationPermission(context: Context): Boolean {
-        return ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ) == PackageManager.PERMISSION_GRANTED
+        return hasCoarseLocationPermission(context)
     }
 
     fun shouldShowPermissionRationale(activity: FragmentActivity, permission: String): Boolean {
@@ -47,13 +40,6 @@ class PermissionHelper {
         requestCode: Int
     ) {
         ActivityCompat.requestPermissions(activity, permissions, requestCode)
-    }
-
-    fun hasFineLocationPermission(context: Context): Boolean {
-        return ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
     }
 
     fun hasCoarseLocationPermission(context: Context): Boolean {
