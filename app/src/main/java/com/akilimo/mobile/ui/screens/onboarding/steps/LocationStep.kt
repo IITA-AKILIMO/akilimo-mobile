@@ -1,9 +1,6 @@
 package com.akilimo.mobile.ui.screens.onboarding.steps
 
-import android.Manifest
-import android.content.Context
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,14 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import com.akilimo.mobile.ui.components.compose.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -40,19 +30,15 @@ import com.akilimo.mobile.R
 import com.akilimo.mobile.enums.EnumCountry
 import com.akilimo.mobile.enums.EnumCoverageStatus
 import com.akilimo.mobile.navigation.LocationPickerRoute
-import com.akilimo.mobile.network.LocationHelper
+import com.akilimo.mobile.network.LocationProblem
+import com.akilimo.mobile.ui.components.compose.rememberLocationPermissionRequest
 import com.akilimo.mobile.ui.viewmodels.OnboardingViewModel
-import com.akilimo.mobile.utils.PermissionHelper
-import kotlinx.coroutines.launch
 
-private const val GPS_ZOOM = 12.0
-
-/** Localised message for a failed location lookup; LocationHelper's own text is for logs only. */
-private fun LocationHelper.LocationResult.problemMessage(context: Context): String? = when (this) {
-    is LocationHelper.LocationResult.Success -> null
-    LocationHelper.LocationResult.LocationDisabled -> context.getString(R.string.lbl_location_disabled)
-    LocationHelper.LocationResult.PermissionDenied -> context.getString(R.string.lbl_location_permission_denied)
-    is LocationHelper.LocationResult.Error -> context.getString(R.string.lbl_location_error)
+@StringRes
+private fun LocationProblem.messageRes(): Int = when (this) {
+    LocationProblem.DISABLED -> R.string.lbl_location_disabled
+    LocationProblem.PERMISSION_DENIED -> R.string.lbl_location_permission_denied
+    LocationProblem.FAILED -> R.string.lbl_location_error
 }
 
 @Composable
@@ -63,46 +49,19 @@ fun LocationStep(
     zoomLevel: Double,
     country: EnumCountry,
     coverage: EnumCoverageStatus,
+    isLocating: Boolean,
+    problem: LocationProblem?,
     error: String?,
     onEvent: (OnboardingViewModel.Event) -> Unit,
     navController: NavHostController,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val locationHelper = remember { LocationHelper() }
-    val permissionHelper = remember { PermissionHelper() }
-
     val hasLocation = latitude != 0.0 || longitude != 0.0
-    var errorMsg by rememberSaveable { mutableStateOf<String?>(null) }
-    var isLocating by remember { mutableStateOf(false) }
 
-    fun fetchLocation() {
-        if (isLocating) return
-        isLocating = true
-        errorMsg = null
-        scope.launch {
-            val result = locationHelper.getCurrentLocation(context)
-            isLocating = false
-            if (result is LocationHelper.LocationResult.Success) {
-                val loc = result.location
-                onEvent(OnboardingViewModel.Event.LocationUpdated(loc.latitude, loc.longitude, GPS_ZOOM))
-            } else {
-                errorMsg = result.problemMessage(context)
-            }
-        }
-    }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { permissions ->
-        // Approximate (coarse) location is valid for placing the farm
-        if (permissions.any { it.value }) {
-            fetchLocation()
-        } else {
-            errorMsg = context.getString(R.string.lbl_location_permission_denied)
-        }
-    }
+    val requestLocation = rememberLocationPermissionRequest(
+        onGranted = { onEvent(OnboardingViewModel.Event.LocateRequested) },
+        onDenied = { onEvent(OnboardingViewModel.Event.LocationPermissionDenied) },
+    )
 
     Column(
         modifier = modifier
@@ -145,22 +104,16 @@ fun LocationStep(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        errorMsg?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        problem?.let {
+            Text(
+                stringResource(it.messageRes()),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
 
         Button(
-            onClick = {
-                if (permissionHelper.hasLocationPermission(context)) {
-                    fetchLocation()
-                } else {
-                    permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_COARSE_LOCATION,
-                        ),
-                    )
-                }
-            },
+            onClick = requestLocation,
             enabled = !isLocating,
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth(),

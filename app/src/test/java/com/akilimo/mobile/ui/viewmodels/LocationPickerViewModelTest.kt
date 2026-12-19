@@ -2,6 +2,8 @@ package com.akilimo.mobile.ui.viewmodels
 
 import com.akilimo.mobile.data.AppSettingsDataStore
 import com.akilimo.mobile.enums.EnumCoverageStatus
+import com.akilimo.mobile.network.LocationHelper
+import com.akilimo.mobile.network.LocationProblem
 import com.akilimo.mobile.repos.CoverageRepo
 import com.akilimo.mobile.rules.TestDispatcherRule
 import com.akilimo.mobile.utils.CoverageArea
@@ -29,6 +31,7 @@ class LocationPickerViewModelTest {
 
     private val appSettings: AppSettingsDataStore = mockk(relaxed = true)
     private val coverageRepo: CoverageRepo = mockk(relaxed = true)
+    private val locationHelper: LocationHelper = mockk()
     private val context: android.content.Context = mockk(relaxed = true)
 
     // Square from lon 3..4, lat 7..8
@@ -40,7 +43,7 @@ class LocationPickerViewModelTest {
         clearAllMocks()
     }
 
-    private fun buildViewModel() = LocationPickerViewModel(appSettings, coverageRepo, context)
+    private fun buildViewModel() = LocationPickerViewModel(appSettings, coverageRepo, locationHelper, context)
 
     @Test
     fun `loading coverage exposes the GeoJSON for the overlay`() = runTest {
@@ -122,10 +125,29 @@ class LocationPickerViewModelTest {
         viewModel.onPermissionDenied()
 
         assertEquals(
-            LocationPickerViewModel.LocationProblem.PERMISSION_DENIED,
+            LocationProblem.PERMISSION_DENIED,
             viewModel.uiState.value.locationProblem,
         )
         viewModel.dismissLocationProblem()
         assertNull(viewModel.uiState.value.locationProblem)
+    }
+
+    @Test
+    fun `a failed position lookup is surfaced as the matching problem`() = runTest {
+        val cases = mapOf(
+            LocationHelper.LocationResult.LocationDisabled to LocationProblem.DISABLED,
+            LocationHelper.LocationResult.PermissionDenied to LocationProblem.PERMISSION_DENIED,
+            LocationHelper.LocationResult.Error("boom") to LocationProblem.FAILED,
+        )
+        cases.forEach { (result, problem) ->
+            coEvery { locationHelper.getCurrentLocation() } returns result
+            val viewModel = buildViewModel()
+
+            viewModel.fetchCurrentLocation()
+            advanceUntilIdle()
+
+            assertEquals(problem, viewModel.uiState.value.locationProblem)
+            assertFalse(viewModel.uiState.value.isLocating)
+        }
     }
 }
