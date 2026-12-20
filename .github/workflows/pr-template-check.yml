@@ -1,0 +1,31 @@
+name: PR Template Check
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+# Reads the PR body only; needs no repository access
+permissions: {}
+
+jobs:
+  problem-section:
+    runs-on: ubuntu-24.04
+    name: Problem section filled in
+    # Automated PRs (release, dependency bumps) do not use the template
+    if: >
+      github.actor != 'dependabot[bot]' &&
+      !contains(github.event.pull_request.labels.*.name, 'release') &&
+      !(github.base_ref == 'main' && github.head_ref == 'develop')
+    steps:
+      - name: Check the Problem section
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # Take the text under "## Problem" up to the next heading, dropping HTML comments
+          section=$(printf '%s\n' "$PR_BODY" | tr -d '\r' \
+            | awk '/^## Problem/{f=1;next} /^## /{f=0} f' \
+            | sed -e ':a;s/<!--[^>]*-->//g;/<!--/{N;ba}')
+          if [ -z "$(printf '%s' "$section" | tr -d '[:space:]')" ]; then
+            echo "::error::The Problem section of the pull request description is empty. Describe what is wrong and who is affected."
+            exit 1
+          fi
