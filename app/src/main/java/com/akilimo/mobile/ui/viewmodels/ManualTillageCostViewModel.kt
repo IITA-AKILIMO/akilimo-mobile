@@ -6,6 +6,7 @@ import com.akilimo.mobile.data.AppSettingsDataStore
 import com.akilimo.mobile.entities.CurrentPractice
 import com.akilimo.mobile.entities.FieldOperationCost
 import com.akilimo.mobile.enums.EnumAreaUnit
+import com.akilimo.mobile.enums.EnumOperationMethod
 import com.akilimo.mobile.repos.AkilimoUserRepo
 import com.akilimo.mobile.repos.CurrentPracticeRepo
 import com.akilimo.mobile.repos.FieldOperationCostsRepo
@@ -61,8 +62,13 @@ class ManualTillageCostViewModel @Inject constructor(
                 currencyCode = user.enumCountry.currencyCode,
                 manualPloughCost = cost?.manualPloughCost,
                 manualRidgeCost = cost?.manualRidgeCost,
-                performPloughing = practice?.performPloughing ?: true,
-                performRidging = practice?.performRidging ?: true
+                // These flags mean "done by hand": tractor-only operations are not offered as manual
+                performPloughing = practice?.let {
+                    it.performPloughing && it.ploughingMethod != EnumOperationMethod.TRACTOR.name
+                } ?: true,
+                performRidging = practice?.let {
+                    it.performRidging && it.ridgingMethod != EnumOperationMethod.TRACTOR.name
+                } ?: true
             )
         }
     }
@@ -93,9 +99,15 @@ class ManualTillageCostViewModel @Inject constructor(
                 costsRepo.saveCost(merged)
 
                 val existingPractice = currentPracticeRepo.getPracticeForUser(userId)
+                // The parameters say whether the operation is done by hand. The practice flags say whether it
+                // is done at all, so an operation a tractor does stays on when no manual cost is saved.
                 val updatedPractice = existingPractice?.copy(
-                    performPloughing = performPloughing,
-                    performRidging = performRidging
+                    performPloughing = performPloughing ||
+                        (existingPractice.performPloughing &&
+                            existingPractice.ploughingMethod != EnumOperationMethod.MANUAL.name),
+                    performRidging = performRidging ||
+                        (existingPractice.performRidging &&
+                            existingPractice.ridgingMethod != EnumOperationMethod.MANUAL.name)
                 ) ?: CurrentPractice(
                     userId = userId,
                     performPloughing = performPloughing,
