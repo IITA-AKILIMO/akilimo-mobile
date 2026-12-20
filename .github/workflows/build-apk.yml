@@ -34,7 +34,7 @@ jobs:
         id: track
         run: echo "track=beta" >> "$GITHUB_OUTPUT"
 
-      # The server holds the NEXT version code; publish.yml bumps it after a successful upload. A failed read
+      # The server holds the NEXT version code; publish-to-play-store.yml bumps it after a successful upload. A failed read
       # fails the build: the old run_number fallback was far below the live codes, so Play would have rejected it.
       - name: Read build number
         id: build_number
@@ -201,8 +201,8 @@ jobs:
             cp "$file" "release/akilimo-release.aab"
           done
 
-      # Publish the release with the signed binaries attached, so publish.yml can download them. It is a pre-release, never
-      # "Latest", until promote.yml puts the build on production.
+      # Publish the release with the signed binaries attached, so publish-to-play-store.yml can download them. It is a pre-release, never
+      # "Latest", until promote-to-production.yml puts the build on production.
       - name: Upload release assets
         id: upload_assets
         uses: softprops/action-gh-release@v3.0.5
@@ -211,7 +211,7 @@ jobs:
           name: "Build ${{ needs.version.outputs.version }}"
           draft: false
           prerelease: true
-          generate_release_notes: true # the only release for this tag; github-release.yml no longer creates one
+          generate_release_notes: true # the only release for this tag; tag-release.yml no longer creates one
           files: |
             release/akilimo-release.apk
             release/akilimo-release.aab
@@ -258,7 +258,7 @@ jobs:
 
           echo "Approval request sent to n8n"
 
-  # If the version, build or release stage fails, remove the release and tag created for it (by github-release.yml or
+  # If the version, build or release stage fails, remove the release and tag created for it (by tag-release.yml or
   # the upload step) so no orphaned release without artifacts is left behind, and the next
   # merge to main can tag the version again. A failure in the approval stage or later (publish) keeps
   # the release: the signed artifacts exist and the publish can simply be re-run.

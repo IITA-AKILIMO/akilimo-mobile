@@ -51,7 +51,7 @@ This workflow adds a Telegram approval gate before publishing to Google Play Sto
 ┌─────────────────────────────────────────────────────────────────────┐
 │                        GitHub Actions                               │
 │                                                                     │
-│  publish.yml (workflow_dispatch)                                    │
+│  publish-to-play-store.yml (workflow_dispatch)                      │
 │                  │                                                   │
 │                  ├── Download AAB from GitHub Release                │
 │                  ├── Upload to Play Store                            │
@@ -78,7 +78,7 @@ This workflow adds a Telegram approval gate before publishing to Google Play Sto
 | 1 | **Wait for Callback** | Telegram Trigger polls for inline button taps (`callback_query`) |
 | 2 | **Parse Callback** | Extracts action, run_id, track, tag from callback_data |
 | 3 | **Is Approve?** | Routes based on action (`approve` or `reject`) |
-| 4 | **Trigger Publish Workflow** | POSTs to GitHub API to trigger `publish.yml` |
+| 4 | **Trigger Publish Workflow** | POSTs to GitHub API to trigger `publish-to-play-store.yml` |
 | 5 | **Update Message (Approved/Rejected)** | Edits the original Telegram message to show result |
 
 ## Data Flow
@@ -286,7 +286,7 @@ curl -X POST https://n8n.munywele.co.ke/webhook-test/playstore-approval \
 3. Check Telegram — approval message should appear
 4. Tap **Approve** button
 5. Check n8n — callback should be received
-6. Check GitHub Actions — `publish.yml` should be triggered
+6. Check GitHub Actions — `publish-to-play-store.yml` should be triggered
 7. Check Telegram — message should update to "Approved"
 
 ## Telegram Message Preview
@@ -354,7 +354,7 @@ Publish rejected by @masgeek
 1. Check GitHub token has `actions:write` permission
 2. Verify the repo name in the HTTP Request node
 3. Check n8n execution history for the HTTP Request node
-4. Verify the workflow file `publish.yml` exists in `.github/workflows/`
+4. Verify the workflow file `publish-to-play-store.yml` exists in `.github/workflows/`
 
 ## Security Notes
 

@@ -1,7 +1,7 @@
 # AKILIMO Mobile
 
 ### Badges
-[![Unit Tests](https://github.com/IITA-AKILIMO/akilimo-mobile/actions/workflows/unit-test.yml/badge.svg)](https://github.com/IITA-AKILIMO/akilimo-mobile/actions/workflows/unit-test.yml)
+[![Unit Tests](https://github.com/IITA-AKILIMO/akilimo-mobile/actions/workflows/ci-checks.yml/badge.svg)](https://github.com/IITA-AKILIMO/akilimo-mobile/actions/workflows/ci-checks.yml)
 
 [![Build APK](https://github.com/IITA-AKILIMO/akilimo-mobile/actions/workflows/build-apk.yml/badge.svg)](https://github.com/IITA-AKILIMO/akilimo-mobile/actions/workflows/build-apk.yml)
 
@@ -221,7 +221,7 @@ CI handles release signing via GitHub secrets. For local release signing, config
 
 ## Release workflow
 
-The GitHub Actions workflows in `.github/workflows/` (`unit-test.yml`, `build-apk.yml`, `sonar-analysis.yml`, `next-release-pr.yml`, `github-release.yml`, `publish.yml`) cover:
+The GitHub Actions workflows in `.github/workflows/` (`ci-checks.yml`, `build-apk.yml`, `sonar-analysis.yml`, `next-release-pr.yml`, `tag-release.yml`, `publish-to-play-store.yml`) cover:
 
 1. Version/tag derivation
 2. Build APK/AAB
