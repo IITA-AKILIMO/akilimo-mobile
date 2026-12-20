@@ -111,7 +111,7 @@ Credentials come from the Play Console service-account key. Locally, put the JSO
 bundle exec fastlane upload_screenshots
 ```
 
-To use a key somewhere else, set `SUPPLY_JSON_KEY` to its path, or `SUPPLY_JSON_KEY_DATA` to its JSON text; either one overrides the root file. In CI the key is the `GOOGLE_SERVICE_ACCOUNT` secret that `publish.yml` already uses, passed as `SUPPLY_JSON_KEY_DATA`.
+To use a key somewhere else, set `SUPPLY_JSON_KEY` to its path, or `SUPPLY_JSON_KEY_DATA` to its JSON text; either one overrides the root file. In CI the key is the `GOOGLE_SERVICE_ACCOUNT` secret that `publish-to-play-store.yml` already uses, passed as `SUPPLY_JSON_KEY_DATA`.
 
 The service account needs the "Manage store presence" permission. Never commit the key or paste it into chat, issues or PRs.
 
@@ -119,7 +119,7 @@ After uploading, send the store listing changes for review in Play Console. You 
 
 ## Correcting release notes
 
-New releases get their notes from `publish.yml`, which uploads `release/distribution/whatsnew/whatsnew-<locale>` together with the app bundle. To fix the notes of a release that is already out (a typo, or a missing language), use the `update_release_notes` lane. It attaches the notes to an existing version code and uploads no bundle, screenshots or listing text.
+New releases get their notes from `publish-to-play-store.yml`, which uploads `release/distribution/whatsnew/whatsnew-<locale>` together with the app bundle. To fix the notes of a release that is already out (a typo, or a missing language), use the `update_release_notes` lane. It attaches the notes to an existing version code and uploads no bundle, screenshots or listing text.
 
 The lane needs the release's **version code**, a whole number such as `345`. The version name (`33.0.3`) will not work. The code is not derived from the tag: CI fetches it from the version endpoint, so look it up in Play Console under Release > App bundle explorer (the "Version code" column) or in the release's bundle details.
 
@@ -142,7 +142,7 @@ It uses the same service-account key as the screenshot upload. It has not been r
 
 ## CI
 
-The manual workflow `.github/workflows/store-screenshots.yml` runs the capture for `en-GB`, `sw` and `rw` on an emulator and keeps the PNGs as a `store-screenshots` artifact. It uploads to Play only when the `upload` input is ticked, so capture and review the artifact first. It has not been run end to end yet; emulator images and timings may need adjusting.
+The manual workflow `.github/workflows/play-store-screenshots.yml` runs the capture for `en-GB`, `sw` and `rw` on an emulator and keeps the PNGs as a `store-screenshots` artifact. It uploads to Play only when the `upload` input is ticked, so capture and review the artifact first. It has not been run end to end yet; emulator images and timings may need adjusting.
 
 ## Troubleshooting
 
@@ -168,5 +168,5 @@ The manual workflow `.github/workflows/store-screenshots.yml` runs the capture f
 | `app/src/androidTest/.../HiltTestRunner.kt` | Test runner; starts WorkManager |
 | `fastlane/Fastfile` | `screenshots`, `shots`, `upload_screenshots` and `update_release_notes` lanes |
 | `scripts/fastlane-aliases.ps1` | Short PowerShell commands (`fl-shots`, `fl-upload`, `fl-notes`, `fl-help`) |
-| `.github/workflows/store-screenshots.yml` | Manual CI capture and optional upload |
+| `.github/workflows/play-store-screenshots.yml` | Manual CI capture and optional upload |
 | `Gemfile`, `Gemfile.lock` | Pinned fastlane version |

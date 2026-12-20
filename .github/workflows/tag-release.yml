@@ -64,6 +64,9 @@ jobs:
           check-name: "Unit tests, Lint & Detekt"
           repo-token: ${{ github.token }}
           wait-interval: 30
+          # The gate job ("Unit tests, Lint & Detekt") only appears as a check once Prepare and Verify finish, which takes
+          # well over the action's default 60s discovery window. Without this the action gives up with "never run".
+          checks-discovery-timeout: 2400
 
   # ------------------------------------------------------------------
   # Stage 2, tag: work out the next version and create the tag
