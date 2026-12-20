@@ -35,7 +35,7 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.akilimo.mobile.ui.components.compose.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -374,6 +374,8 @@ internal fun FarmLocationSection(
         zoomLevel = state.zoomLevel,
         country = state.country,
         coverage = state.locationCoverage,
+        isLocating = state.isLocating,
+        problem = state.locationProblem,
         error = state.errors["location"],
         onEvent = onEvent,
         navController = navController,

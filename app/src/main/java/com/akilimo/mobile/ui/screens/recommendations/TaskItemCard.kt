@@ -42,6 +42,8 @@ fun TaskItemCard(
     status: EnumStepStatus,
     onClick: () -> Unit,
     stepNumber: Int = -1,
+    // Marks a step the farmer still has to finish before recommendations can be requested
+    highlightError: Boolean = false,
 ) {
     val statusText = stringResource(status.labelRes())
     Card(
@@ -53,7 +55,11 @@ fun TaskItemCard(
             .padding(horizontal = AkilimoSpacing.md, vertical = AkilimoSpacing.xs),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = if (highlightError) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.error)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         Row(
@@ -69,7 +75,11 @@ fun TaskItemCard(
                 modifier = Modifier.weight(1f),
             )
             Spacer(modifier = Modifier.width(AkilimoSpacing.xs))
-            StatusChip(text = statusText, tone = status.tone())
+            if (highlightError) {
+                StatusChip(text = stringResource(R.string.lbl_status_needed), tone = StatusTone.Error)
+            } else {
+                StatusChip(text = statusText, tone = status.tone())
+            }
         }
     }
 }

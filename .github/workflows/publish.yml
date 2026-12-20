@@ -88,7 +88,7 @@ jobs:
       # Pinned to the v1.1.8 tag; the action runs the gpc CLI, pinned to gpc-version below.
       - name: Upload Beta Release (gpc-action)
         id: upload_beta
-        uses: yasserstudio/gpc-action@v1.1.8
+        uses: yasserstudio/gpc-action@v1.1.9
         with:
           service-account-json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
           package-name: ${{ vars.APP_PACKAGE }}
@@ -127,7 +127,7 @@ jobs:
       # looks for these, and promote.yml turns it into the final release once the build is on production.
       - name: Mark release as on beta
         id: mark_beta
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: ${{ inputs.version }}
           draft: false

@@ -164,7 +164,7 @@ class AkilimoApp : Application(), Configuration.Provider {
         // null = follow the phone's language ("Override system language" off)
         val tag = appSettings.appliedLanguageTag
         AppLanguage.apply(tag)
-        Log.d("Akilimo", "Locale initialized to: ${tag ?: "system"}")
+        Log.d("AKILIMO", "Locale initialized to: ${tag ?: "system"}")
     }
 
     private fun initDarkMode() {

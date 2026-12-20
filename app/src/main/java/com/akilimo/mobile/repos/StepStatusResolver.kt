@@ -3,8 +3,10 @@ package com.akilimo.mobile.repos
 import com.akilimo.mobile.data.AppSettingsDataStore
 import com.akilimo.mobile.entities.AdviceCompletion
 import com.akilimo.mobile.entities.AkilimoUser
+import com.akilimo.mobile.entities.CurrentPractice
 import com.akilimo.mobile.enums.EnumAdviceTask
 import com.akilimo.mobile.enums.EnumMarketType
+import com.akilimo.mobile.enums.EnumOperationMethod
 import com.akilimo.mobile.enums.EnumStepStatus
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,6 +29,7 @@ class StepStatusResolver @Inject constructor(
     private val maizePerformanceRepo: MaizePerformanceRepo,
     private val produceMarketRepo: ProduceMarketRepo,
     private val fieldOperationCostsRepo: FieldOperationCostsRepo,
+    private val currentPracticeRepo: CurrentPracticeRepo,
 ) {
 
     suspend fun resolve(
@@ -75,13 +78,20 @@ class StepStatusResolver @Inject constructor(
         EnumAdviceTask.SWEET_POTATO_MARKET_OUTLET ->
             produceMarketRepo.getLastEntryForUser(userId, EnumMarketType.SWEET_POTATO_MARKET) != null
 
-        // The screen only saves with a cost above zero for each operation the farmer ticked
+        // The screen only saves with a cost above zero for each operation the farmer ticked. Doing neither
+        // (a tractor-only farmer) is a valid answer: the practice then has no operation done by hand.
         EnumAdviceTask.MANUAL_TILLAGE_COST ->
             fieldOperationCostsRepo.getCostForUser(userId)
-                ?.let { it.manualPloughCost > 0.0 || it.manualRidgeCost > 0.0 } == true
+                ?.let { it.manualPloughCost > 0.0 || it.manualRidgeCost > 0.0 } == true ||
+                currentPracticeRepo.getPracticeForUser(userId)
+                    ?.let { !it.doneByHand() } == true
 
         // Tractor access ("no" is a valid answer) and weed control share a cost row with other
         // steps and cannot be told apart from it, so they keep their stored status
         else -> null
     }
 }
+
+private fun CurrentPractice.doneByHand() =
+    (performPloughing && ploughingMethod == EnumOperationMethod.MANUAL.name) ||
+        (performRidging && ridgingMethod == EnumOperationMethod.MANUAL.name)

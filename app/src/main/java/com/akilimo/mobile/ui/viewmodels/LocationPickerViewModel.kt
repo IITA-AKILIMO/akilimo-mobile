@@ -8,11 +8,13 @@ import com.akilimo.mobile.data.AppSettingsDataStore
 import com.akilimo.mobile.enums.EnumCoverageStatus
 import com.akilimo.mobile.network.GeocodingService
 import com.akilimo.mobile.network.LocationHelper
+import com.akilimo.mobile.network.LocationProblem
 import com.akilimo.mobile.network.WeatherService
 import com.akilimo.mobile.repos.CoverageRepo
 import com.akilimo.mobile.utils.CoverageArea
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import com.akilimo.mobile.network.reportError
 import io.sentry.Sentry
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -28,11 +30,9 @@ import javax.inject.Inject
 class LocationPickerViewModel @Inject constructor(
     private val appSettings: AppSettingsDataStore,
     private val coverageRepo: CoverageRepo,
+    private val locationHelper: LocationHelper,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
-
-    /** Why the phone's own location could not be used; each maps to a localised message. */
-    enum class LocationProblem { DISABLED, PERMISSION_DENIED, FAILED }
 
     data class SelectedLocation(val lat: Double, val lon: Double)
 
@@ -139,21 +139,15 @@ class LocationPickerViewModel @Inject constructor(
         if (_uiState.value.isLocating) return
         _uiState.update { it.copy(isLocating = true, locationProblem = null) }
         viewModelScope.launch {
-            val result = LocationHelper().getCurrentLocation(context)
+            val result = locationHelper.getCurrentLocation()
             _uiState.update { it.copy(isLocating = false) }
-            when (result) {
-                is LocationHelper.LocationResult.Success -> {
-                    val lat = result.location.latitude
-                    val lon = result.location.longitude
-                    selectPoint(lat, lon)
-                    _effect.send(Effect.FlyTo(lat, lon))
-                }
-                LocationHelper.LocationResult.LocationDisabled ->
-                    _uiState.update { it.copy(locationProblem = LocationProblem.DISABLED) }
-                LocationHelper.LocationResult.PermissionDenied ->
-                    _uiState.update { it.copy(locationProblem = LocationProblem.PERMISSION_DENIED) }
-                is LocationHelper.LocationResult.Error ->
-                    _uiState.update { it.copy(locationProblem = LocationProblem.FAILED) }
+            if (result is LocationHelper.LocationResult.Success) {
+                val lat = result.location.latitude
+                val lon = result.location.longitude
+                selectPoint(lat, lon)
+                _effect.send(Effect.FlyTo(lat, lon))
+            } else {
+                _uiState.update { it.copy(locationProblem = result.toProblem()) }
             }
         }
     }
@@ -184,7 +178,7 @@ class LocationPickerViewModel @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            Sentry.captureException(e)
+            reportError(e)
         }
     }
 }

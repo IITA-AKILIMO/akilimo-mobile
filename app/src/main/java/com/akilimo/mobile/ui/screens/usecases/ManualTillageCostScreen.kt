@@ -73,13 +73,9 @@ fun ManualTillageCostScreen(
     // unparseable value (e.g. "12,000") was saved as 0.
     fun costOk(enabled: Boolean, text: String) =
         !enabled || (AmountInput.parse(text) ?: 0.0) > 0.0
-    val anySelected = usePlough || useRidge
-    val canSave = anySelected && costOk(usePlough, ploughingCost) && costOk(useRidge, ridgingCost)
-    val disabledReason = if (!anySelected) {
-        stringResource(R.string.msg_select_tillage_operation)
-    } else {
-        stringResource(R.string.msg_enter_cost_for_each)
-    }
+    // Selecting neither operation is a valid answer (a farmer who only uses a tractor): it saves zero costs
+    val canSave = costOk(usePlough, ploughingCost) && costOk(useRidge, ridgingCost)
+    val disabledReason = stringResource(R.string.msg_enter_cost_for_each)
     val invalidAmount = stringResource(R.string.error_amount_invalid)
     fun errorFor(text: String) =
         invalidAmount.takeIf { AmountInput.isInvalid(text, requirePositive = true) }
@@ -159,6 +155,14 @@ fun ManualTillageCostScreen(
             }
 
             Spacer(modifier = Modifier.height(AkilimoSpacing.sm))
+
+            if (!usePlough && !useRidge) {
+                Text(
+                    text = stringResource(R.string.msg_no_manual_tillage),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             if (usePlough || useRidge) {
                 FormCard {

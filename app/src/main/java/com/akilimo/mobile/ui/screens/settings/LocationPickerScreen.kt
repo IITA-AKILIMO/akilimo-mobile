@@ -1,6 +1,5 @@
 package com.akilimo.mobile.ui.screens.settings
 
-import android.Manifest
 import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -9,8 +8,6 @@ import android.graphics.Canvas
 import android.os.Parcelable
 import android.provider.Settings
 import android.view.animation.BounceInterpolator
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import com.akilimo.mobile.ui.components.compose.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +25,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.akilimo.mobile.ui.components.compose.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,8 +54,9 @@ import com.akilimo.mobile.navigation.LocationPickerRoute
 import com.akilimo.mobile.ui.components.compose.BackTopAppBar
 import com.akilimo.mobile.ui.components.compose.popBackStackSafely
 import com.akilimo.mobile.ui.viewmodels.LocationPickerViewModel
-import com.akilimo.mobile.ui.viewmodels.LocationPickerViewModel.LocationProblem
-import com.akilimo.mobile.utils.PermissionHelper
+import com.akilimo.mobile.network.LocationHelper
+import com.akilimo.mobile.network.LocationProblem
+import com.akilimo.mobile.ui.components.compose.rememberLocationPermissionRequest
 import com.mapbox.common.Cancelable
 import com.mapbox.common.MapboxOptions
 import com.mapbox.geojson.Point
@@ -138,7 +136,6 @@ fun LocationPickerScreen(
     val viewModel = hiltViewModel<LocationPickerViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val permissionHelper = remember { PermissionHelper() }
     val weatherSummaryFormat = stringResource(R.string.lbl_weather_summary)
     val weatherFeelsLikeFormat = stringResource(R.string.lbl_weather_feels_like)
     val mapDescription = stringResource(R.string.cd_location_map)
@@ -157,29 +154,10 @@ fun LocationPickerScreen(
     // Survives rotation so the permission prompt / GPS fetch is not repeated
     var autoLocateDone by rememberSaveable { mutableStateOf(false) }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { perms ->
-        // Approximate (coarse) location is enough to place the farm
-        if (perms.any { it.value }) {
-            viewModel.fetchCurrentLocation()
-        } else {
-            viewModel.onPermissionDenied()
-        }
-    }
-
-    fun locateMe() {
-        if (permissionHelper.hasLocationPermission(context)) {
-            viewModel.fetchCurrentLocation()
-        } else {
-            permissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                )
-            )
-        }
-    }
+    val locateMe = rememberLocationPermissionRequest(
+        onGranted = viewModel::fetchCurrentLocation,
+        onDenied = viewModel::onPermissionDenied,
+    )
 
     // Start from the saved farm (Confirm enabled straight away); only look up GPS when there is none.
     // Independent of the map style, so it works offline when no map tiles load.
@@ -201,7 +179,7 @@ fun LocationPickerScreen(
     // Show the blue "you are here" puck once permission is available
     LaunchedEffect(mapView, styleGeneration, state.selected) {
         val mv = mapView ?: return@LaunchedEffect
-        if (permissionHelper.hasLocationPermission(context)) {
+        if (LocationHelper.hasPermission(context)) {
             try {
                 mv.location.updateSettings {
                     enabled = true

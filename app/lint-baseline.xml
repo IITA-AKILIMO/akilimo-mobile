@@ -5,7 +5,7 @@
         id="ObsoleteLintCustomCheck"
         message="Library lint checks reference invalid APIs; these checks **will be skipped**!&#xA;&#xA;Lint found an issue registry (`androidx.lifecycle.lint.LifecycleRuntimeIssueRegistry`)&#xA;which contains some references to invalid API:&#xA;org.jetbrains.kotlin.asJava.elements.KtLightModifierList#getKotlinOrigin(): org.jetbrains.kotlin.psi.KtModifierList&#xA;(Referenced from androidx/lifecycle/lint/LifecycleWhenChecksKt.class)&#xA;&#xA;Therefore, this lint check library is **not** included&#xA;in analysis. This affects the following lint checks:&#xA;`UnsafeLifecycleWhenUsage`,`RepeatOnLifecycleWrongUsage`&#xA;&#xA;To use this lint check, upgrade to a more recent version&#xA;of the library.">
         <location
-            file="C:/Users/smbar/.gradle/caches/9.6.0/transforms/00e6552da08b2c1353170649f1e2bb14/transformed/jetified-lifecycle-runtime-release/jars/lint.jar"/>
+            file="C:/Users/smbar/.gradle/caches/9.6.0/transforms/524015be1789da549eecf86cce807c36/transformed/jetified-lifecycle-runtime-release/jars/lint.jar"/>
     </issue>
 
     <issue
@@ -65,13 +65,24 @@
 
     <issue
         id="AndroidGradlePluginVersion"
-        message="A newer version of com.android.application than 9.5.1 is available: 9.5.2"
+        message="A newer version of com.android.application than 9.5.1 is available: 9.5.3"
         errorLine1="agp = &quot;9.5.1&quot;"
         errorLine2="      ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="2"
+            line="4"
             column="7"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.test.uiautomator:uiautomator than 2.3.0 is available: 2.4.1"
+        errorLine1="uiautomator = &quot;2.3.0&quot;"
+        errorLine2="              ~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="3"
+            column="15"/>
     </issue>
 
     <issue
@@ -81,7 +92,7 @@
         errorLine2="          ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="6"
+            line="8"
             column="11"/>
     </issue>
 
@@ -92,7 +103,7 @@
         errorLine2="                   ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="7"
+            line="9"
             column="20"/>
     </issue>
 
@@ -103,7 +114,7 @@
         errorLine2="            ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="11"
+            line="13"
             column="13"/>
     </issue>
 
@@ -114,7 +125,7 @@
         errorLine2="           ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="12"
+            line="14"
             column="12"/>
     </issue>
 
@@ -125,7 +136,7 @@
         errorLine2="           ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="13"
+            line="15"
             column="12"/>
     </issue>
 
@@ -136,7 +147,7 @@
         errorLine2="                   ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="14"
+            line="16"
             column="20"/>
     </issue>
 
@@ -147,7 +158,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="15"
+            line="17"
             column="14"/>
     </issue>
 
@@ -158,7 +169,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="15"
+            line="17"
             column="14"/>
     </issue>
 
@@ -169,7 +180,7 @@
         errorLine2="             ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="15"
+            line="17"
             column="14"/>
     </issue>
 
@@ -180,7 +191,7 @@
         errorLine2="                    ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="16"
+            line="18"
             column="21"/>
     </issue>
 
@@ -191,7 +202,7 @@
         errorLine2="                        ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="17"
+            line="19"
             column="25"/>
     </issue>
 
@@ -202,7 +213,7 @@
         errorLine2="       ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="22"
+            line="24"
             column="8"/>
     </issue>
 
@@ -213,7 +224,7 @@
         errorLine2="       ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="22"
+            line="24"
             column="8"/>
     </issue>
 
@@ -224,7 +235,7 @@
         errorLine2="       ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="22"
+            line="24"
             column="8"/>
     </issue>
 
@@ -235,7 +246,7 @@
         errorLine2="       ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="22"
+            line="24"
             column="8"/>
     </issue>
 
@@ -246,7 +257,7 @@
         errorLine2="                  ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="35"
+            line="36"
             column="19"/>
     </issue>
 
@@ -257,7 +268,7 @@
         errorLine2="                         ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="36"
+            line="37"
             column="26"/>
     </issue>
 
@@ -268,7 +279,7 @@
         errorLine2="                     ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="37"
+            line="38"
             column="22"/>
     </issue>
 
@@ -279,7 +290,7 @@
         errorLine2="               ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="38"
+            line="40"
             column="16"/>
     </issue>
 
@@ -290,7 +301,7 @@
         errorLine2="                         ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="39"
+            line="41"
             column="26"/>
     </issue>
 
@@ -301,7 +312,7 @@
         errorLine2="                              ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="40"
+            line="42"
             column="31"/>
     </issue>
 
@@ -312,7 +323,7 @@
         errorLine2="            ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="45"
+            line="47"
             column="13"/>
     </issue>
 
@@ -323,7 +334,7 @@
         errorLine2="       ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="59"
+            line="61"
             column="8"/>
     </issue>
 
@@ -334,7 +345,7 @@
         errorLine2="                      ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="61"
+            line="63"
             column="23"/>
     </issue>
 
@@ -345,7 +356,7 @@
         errorLine2="                      ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="61"
+            line="63"
             column="23"/>
     </issue>
 
@@ -356,7 +367,7 @@
         errorLine2="                      ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="61"
+            line="63"
             column="23"/>
     </issue>
 
@@ -367,7 +378,7 @@
         errorLine2="                      ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="61"
+            line="63"
             column="23"/>
     </issue>
 
@@ -378,63 +389,108 @@
         errorLine2="                  ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="62"
+            line="64"
             column="19"/>
     </issue>
 
-    <issue
-        id="GradleDependency"
-        message="A newer version of androidx.compose:compose-bom than 2025.10.00 is available: 2026.11.01"
-        errorLine1="composeBom = &quot;2025.10.00&quot;"
-        errorLine2="             ~~~~~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="63"
-            column="14"/>
-    </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.android than 2.2.20 is available: 2.4.21"
+        message="A newer version of org.jetbrains.kotlin.android than 2.2.20 is available: 2.5.0"
         errorLine1="kotlin = &quot;2.2.20&quot;"
         errorLine2="         ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="5"
+            line="7"
             column="10"/>
     </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.20 is available: 2.4.21"
+        message="A newer version of org.jetbrains.kotlin.plugin.compose than 2.2.20 is available: 2.5.0"
         errorLine1="kotlin = &quot;2.2.20&quot;"
         errorLine2="         ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="5"
+            line="7"
             column="10"/>
     </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlin.plugin.serialization than 2.2.20 is available: 2.4.21"
+        message="A newer version of org.jetbrains.kotlin.plugin.serialization than 2.2.20 is available: 2.5.0"
         errorLine1="kotlin = &quot;2.2.20&quot;"
         errorLine2="         ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="5"
+            line="7"
             column="10"/>
     </issue>
 
     <issue
         id="NewerVersionAvailable"
-        message="A newer version of io.sentry:sentry-okhttp than 8.23.0 is available: 8.65.0"
+        message="A newer version of com.google.dagger.hilt.android than 2.60.1 is available: 2.61"
+        errorLine1="hilt = &quot;2.60.1&quot;"
+        errorLine2="       ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="25"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of com.google.dagger:hilt-android than 2.60.1 is available: 2.61"
+        errorLine1="hilt = &quot;2.60.1&quot;"
+        errorLine2="       ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="25"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of com.google.dagger:hilt-android-compiler than 2.60.1 is available: 2.61"
+        errorLine1="hilt = &quot;2.60.1&quot;"
+        errorLine2="       ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="25"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of com.google.dagger:hilt-android-testing than 2.60.1 is available: 2.61"
+        errorLine1="hilt = &quot;2.60.1&quot;"
+        errorLine2="       ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="25"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of io.sentry:sentry-okhttp than 8.23.0 is available: 8.67.0"
         errorLine1="sentry = &quot;8.23.0&quot;"
         errorLine2="         ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="26"
+            line="28"
             column="10"/>
+    </issue>
+
+    <issue
+        id="NewerVersionAvailable"
+        message="A newer version of io.sentry.android.gradle than 6.27.0 is available: 6.28.0"
+        errorLine1="sentry-gradle = &quot;6.27.0&quot;"
+        errorLine2="                ~~~~~~~~">
+        <location
+            file="../gradle/libs.versions.toml"
+            line="29"
+            column="17"/>
     </issue>
 
     <issue
@@ -444,7 +500,7 @@
         errorLine2="         ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="28"
+            line="30"
             column="10"/>
     </issue>
 
@@ -455,7 +511,7 @@
         errorLine2="         ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="28"
+            line="30"
             column="10"/>
     </issue>
 
@@ -466,7 +522,7 @@
         errorLine2="         ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="28"
+            line="30"
             column="10"/>
     </issue>
 
@@ -477,7 +533,7 @@
         errorLine2="       ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="55"
+            line="57"
             column="8"/>
     </issue>
 
@@ -488,64 +544,14 @@
         errorLine2="        ~~~~~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="67"
+            line="69"
             column="9"/>
     </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-test than 1.9.0 is available: 1.11.0"
-        errorLine1="coroutines = &quot;1.9.0&quot;"
-        errorLine2="             ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="70"
-            column="14"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of app.cash.turbine:turbine than 1.2.0 is available: 1.2.1"
-        errorLine1="turbine = &quot;1.2.0&quot;"
-        errorLine2="          ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="71"
-            column="11"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.mockk:mockk than 1.13.14 is available: 1.14.12"
-        errorLine1="mockk = &quot;1.13.14&quot;"
-        errorLine2="        ~~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="72"
-            column="9"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of io.mockk:mockk-android than 1.13.14 is available: 1.14.12"
-        errorLine1="mockk-android = &quot;1.13.14&quot;"
-        errorLine2="                ~~~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="73"
-            column="17"/>
-    </issue>
 
-    <issue
-        id="NewerVersionAvailable"
-        message="A newer version of org.jetbrains.kotlinx:kotlinx-serialization-json than 1.7.3 is available: 1.13.0"
-        errorLine1="kotlinx-serialization-json = { group = &quot;org.jetbrains.kotlinx&quot;, name = &quot;kotlinx-serialization-json&quot;, version = &quot;1.7.3&quot; }"
-        errorLine2="                                                                                                               ~~~~~~~">
-        <location
-            file="../gradle/libs.versions.toml"
-            line="185"
-            column="112"/>
-    </issue>
 
     <issue
         id="SourceLockedOrientationActivity"
@@ -554,7 +560,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/java/com/akilimo/mobile/ui/screens/recommendations/GetRecommendationScreen.kt"
-            line="261"
+            line="268"
             column="17"/>
     </issue>
 
@@ -672,30 +678,18 @@
         id="Aligned16KB"
         message="The native library `arm64-v8a/libmockkjvmtiagent.so` (from `io.mockk:mockk-agent-android:1.13.14`) is not 16 KB aligned">
         <location
-            file="C:/Users/smbar/.gradle/caches/9.6.0/transforms/e3b0a26f19ce4a0dd48f25aeed95da1d/transformed/jetified-mockk-agent-android-1.13.14/jni/arm64-v8a/libmockkjvmtiagent.so"/>
+            file="C:/Users/smbar/.gradle/caches/9.6.0/transforms/5d4cf30189939381b8ce53f1584576ff/transformed/jetified-mockk-agent-android-1.13.14/jni/arm64-v8a/libmockkjvmtiagent.so"/>
     </issue>
 
-    <issue
-        id="ExtraTranslation"
-        message="&quot;cd_show_as_list&quot; is translated here but not found in default locale"
-        errorLine1="    &lt;string name=&quot;cd_show_as_list&quot;>Erekana nk\&apos;urutonde&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-rw-rRW/strings.xml"
-            line="21"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="ExtraTranslation"
-        message="&quot;cd_show_as_grid&quot; is translated here but not found in default locale"
-        errorLine1="    &lt;string name=&quot;cd_show_as_grid&quot;>Erekana nk\&apos;imbonerahamwe&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-rw-rRW/strings.xml"
-            line="22"
-            column="13"/>
-    </issue>
+
+
+
+
+
+
+
+
 
     <issue
         id="PluralsCandidate"
@@ -708,6 +702,7 @@
             column="5"/>
     </issue>
 
+
     <issue
         id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;steps&quot;): This should probably be a plural rather than a string"
@@ -715,7 +710,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_usecases.xml"
-            line="28"
+            line="38"
             column="5"/>
     </issue>
 
@@ -903,77 +898,22 @@
     <issue
         id="UnusedResources"
         message="The resource `R.string.cd_show_as_list` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_show_as_list&quot;>Erekana nk\&apos;urutonde&lt;/string>"
+        errorLine1="    &lt;string name=&quot;cd_show_as_list&quot;>Show as list&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values-rw-rRW/strings.xml"
-            line="21"
+            file="src/main/res/values/strings.xml"
+            line="45"
             column="13"/>
     </issue>
 
     <issue
         id="UnusedResources"
         message="The resource `R.string.cd_show_as_grid` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cd_show_as_grid&quot;>Erekana nk\&apos;imbonerahamwe&lt;/string>"
+        errorLine1="    &lt;string name=&quot;cd_show_as_grid&quot;>Show as grid&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values-rw-rRW/strings.xml"
-            line="22"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.lbl_maize_perf_50` appears to be unused"
-        errorLine1="    &lt;string name=&quot;lbl_maize_perf_50&quot; translatable=&quot;false&quot;>50&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
             file="src/main/res/values/strings.xml"
-            line="24"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.lbl_maize_perf_150` appears to be unused"
-        errorLine1="    &lt;string name=&quot;lbl_maize_perf_150&quot; translatable=&quot;false&quot;>150&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="25"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.lbl_maize_perf_yellow` appears to be unused"
-        errorLine1="    &lt;string name=&quot;lbl_maize_perf_yellow&quot;>yellow&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="26"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.lbl_maize_perf_green` appears to be unused"
-        errorLine1="    &lt;string name=&quot;lbl_maize_perf_green&quot;>green&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="27"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.lbl_maize_perf_dark_green` appears to be unused"
-        errorLine1="    &lt;string name=&quot;lbl_maize_perf_dark_green&quot;>dark green&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="28"
+            line="46"
             column="13"/>
     </issue>
 
@@ -984,7 +924,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_onboarding.xml"
-            line="61"
+            line="65"
             column="13"/>
     </issue>
 
@@ -995,7 +935,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_onboarding.xml"
-            line="66"
+            line="77"
             column="13"/>
     </issue>
 
@@ -1006,7 +946,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_onboarding.xml"
-            line="67"
+            line="78"
             column="13"/>
     </issue>
 
@@ -1034,36 +974,41 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.lbl_tillage_operation` appears to be unused"
-        errorLine1="    &lt;string name=&quot;lbl_tillage_operation&quot;>Tillage operations&lt;/string>"
+        message="The resource `R.string.lbl_maize_perf_50` appears to be unused"
+        errorLine1="    &lt;string name=&quot;lbl_maize_perf_50&quot; translatable=&quot;false&quot;>50&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_usecases.xml"
+            line="156"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.lbl_maize_perf_150` appears to be unused"
+        errorLine1="    &lt;string name=&quot;lbl_maize_perf_150&quot; translatable=&quot;false&quot;>150&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_usecases.xml"
+            line="157"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.lbl_maize_perf_yellow` appears to be unused"
+        errorLine1="    &lt;string name=&quot;lbl_maize_perf_yellow&quot;>yellow&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings_usecases.xml"
-            line="146"
+            line="158"
             column="13"/>
     </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.lbl_weed_management` appears to be unused"
-        errorLine1="    &lt;string name=&quot;lbl_weed_management&quot;>Weed management&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_usecases.xml"
-            line="228"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error_worker_cancelled` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error_worker_cancelled&quot;>Worker cancelled&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_usecases.xml"
-            line="235"
-            column="13"/>
-    </issue>
+
+
+
 
     <issue
         id="TypographyDashes"

@@ -8,14 +8,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
+import com.akilimo.mobile.ui.components.compose.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.OutlinedButton
+import com.akilimo.mobile.ui.components.compose.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +63,7 @@ fun WizardBottomBar(
             // pushing into the counter.
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (!isFirstStep) {
-                    OutlinedButton(onClick = onBack, shape = MaterialTheme.shapes.medium) {
+                    OutlinedButton(onClick = onBack) {
                         Text(
                             text = stringResource(R.string.lbl_back),
                             maxLines = 1,
@@ -85,11 +85,6 @@ fun WizardBottomBar(
                 Button(
                     onClick = { if (!isLoading) onNext() },
                     enabled = nextEnabled,
-                    shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
                     modifier = Modifier.semantics {
                         if (isLoading) stateDescription = loadingDescription
                     },

@@ -31,11 +31,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.akilimo.mobile.ui.theme.iitaAccentContainer
 import com.akilimo.mobile.ui.theme.onIitaAccentContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.akilimo.mobile.ui.components.compose.Button
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.TextButton
+import com.akilimo.mobile.ui.components.compose.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
