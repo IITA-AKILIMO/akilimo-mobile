@@ -21,7 +21,7 @@ jobs:
     name: Remind about builds that finished their beta soak
     runs-on: ubuntu-24.04
     steps:
-      # publish.yml publishes the release as a pre-release once it is on beta; promote.yml makes it final.
+      # publish-to-play-store.yml publishes the release as a pre-release once it is on beta; promote-to-production.yml makes it final.
       # So a published pre-release is a build still waiting for promotion.
       - name: Find builds that reached 7 days on beta
         id: soaked
@@ -49,5 +49,5 @@ jobs:
               "tags": "${{ steps.soaked.outputs.tags }}",
               "chat_id": "${{ vars.TELEGRAM_CHAT_ID }}",
               "repo": "${{ github.repository }}",
-              "promote_url": "${{ github.server_url }}/${{ github.repository }}/actions/workflows/promote.yml"
+              "promote_url": "${{ github.server_url }}/${{ github.repository }}/actions/workflows/promote-to-production.yml"
             }

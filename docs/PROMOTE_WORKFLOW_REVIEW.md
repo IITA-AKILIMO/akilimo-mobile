@@ -1,8 +1,8 @@
-# Review: `.github/workflows/promote.yml`
+# Review: `.github/workflows/promote-to-production.yml`
 
 *IITA Internal Use.*
 
-Reviewed 2026-12-03 against `develop`, together with `publish.yml` (which it follows) and the API route it calls.
+Reviewed 2026-12-03 against `develop`, together with `publish-to-play-store.yml` (which it follows) and the API route it calls.
 Nothing was run in CI; the points below come from reading the files. Two things were checked in the API repo:
 `PUT /v1/admin/app/version` exists (`routes/api/admin.php`, middleware `auth.token:write`), and `GET /v1/app/version` is public.
 
@@ -33,7 +33,7 @@ They are two free inputs. Nothing checks that the GitHub Release tag `version` i
 (a tag from one build, a code from another) would promote one build, publish the other number as `latest` in the API, and
 make a different release "latest" on GitHub.
 **Fix:** before promoting, check the pair. For example read the release's AAB/APK (`aapt2 dump badging` on the asset) or
-the release notes/body that `publish.yml` writes, and fail if the code differs. At minimum validate that `version_code` is
+the release notes/body that `publish-to-play-store.yml` writes, and fail if the code differs. At minimum validate that `version_code` is
 a positive integer and that the tag exists and is a pre-release.
 
 ### 3. What `--from beta` promotes may not be `version_code`
@@ -44,7 +44,7 @@ check can still pass (an older release or a second code is listed) while a diffe
 code if `gpc` supports it. Fail otherwise.
 
 ### 4. Beta uploads and promotion can race
-`publish.yml` uses concurrency group `publish-playstore-beta`; this workflow uses `promote-production`. They can run at
+`publish-to-play-store.yml` uses concurrency group `publish-playstore-beta`; this workflow uses `promote-production`. They can run at
 the same time, so a beta upload can land between the state check (step 2) and the promotion (step 3).
 **Fix:** put both workflows in one group (for example `play-release`) with `cancel-in-progress: false`.
 
@@ -71,9 +71,9 @@ still run). State that in the header comment, and consider moving the API call i
 so a re-run can repeat only that job.
 
 ### 8. No notification on success or failure
-`publish.yml` sends a webhook (Telegram) on success and failure. `promote.yml` sends nothing, so a production promotion
+`publish-to-play-store.yml` sends a webhook (Telegram) on success and failure. `promote-to-production.yml` sends nothing, so a production promotion
 can fail or finish unnoticed.
-**Fix:** reuse the `distributhor/workflow-webhook` step from `publish.yml` with `"track": "production"`.
+**Fix:** reuse the `distributhor/workflow-webhook` step from `publish-to-play-store.yml` with `"track": "production"`.
 
 ### 9. Smaller points
 - Line 1 is blank. Cosmetic.

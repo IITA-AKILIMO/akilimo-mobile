@@ -108,7 +108,7 @@ Room DB version: **9** — the destructive fallback is used only on a downgrade.
 
 ## 8. Release-related references
 
-- Workflows: `.github/workflows/` (`unit-test.yml`, `build-apk.yml`, `sonar-analysis.yml`, `next-release-pr.yml`, `github-release.yml`, `publish.yml`)
+- Workflows: `.github/workflows/` (`ci-checks.yml`, `build-apk.yml`, `sonar-analysis.yml`, `next-release-pr.yml`, `tag-release.yml`, `publish-to-play-store.yml`)
 - Changelog: `CHANGELOG.md`
 - Release note assets: `release/distribution/whatsnew/`
 - Script docs: `scripts/README.md`
