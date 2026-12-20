@@ -12,3 +12,10 @@
 
 - [ ] `./gradlew :app:compileDebugKotlin`
 - [ ] `./gradlew testDebugUnitTest`
+
+## Release (only for the `develop` → `main` pull request)
+
+Merging it starts a release. Use a merge commit (or a squash with a conventional title).
+
+- [ ] CI checks are green
+- [ ] Version and changelog look right

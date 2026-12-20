@@ -48,5 +48,5 @@ jobs:
           assignee: ${{ github.actor }}
           target_branch: main
           label: release
-          template: .github/PULL_REQUEST_TEMPLATE/release.md
+          template: .github/pull_request_template.md
           get_diff: false
