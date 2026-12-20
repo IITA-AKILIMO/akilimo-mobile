@@ -6,6 +6,83 @@ All notable changes to this project are documented in this file.
 
 ### ⚠️ BREAKING CHANGES
 
+- **tillage:** allow manual tillage to be optional — Existing code that instantiates StepStatusResolver must now supply CurrentPracticeRepo; DI modules must provide it
+- **github:** simplify release state validation in promotion workflow — removes skip_promotion workflow_dispatch input
+
+### ✨ Features
+
+- **tillage:** allow manual tillage to be optional (aaea741)
+- **account:** show the Google logo on Continue with Google (b102f4b)
+- **recommendations:** block incomplete use cases with inline feedback (56bab7b)
+- **network:** send app identity headers on every request (8f37eb6)
+- **scripts:** Add placeholder mismatch detection to translation checker (d41e54f)
+- **onboarding:**
+  - persist language selection when not tapped (ee94740)
+  - hide the recommendation language and say why each page asks (925e426)
+  - choose the language on the first page of the wizard (868f5c8)
+- **onboarding:** hide email and phone on first run, use segmented and card pickers (b8c9f87)
+- **onboarding:** short disclaimer and terms text with a link to the full text (7c9e4f7)
+- **account:** make the start-up account offer guest-first (fc6037a)
+- **recommendations:** handle queued compute answer and poll for the result (705e214)
+
+### 🐛 Bug fixes
+
+- **tillage:** keep tractor-done operations when saving no manual tillage (53a1a2d)
+- **sentry:** stop reporting cancelled reads as errors (211bcdd)
+- **sentry:** cut GlitchTip noise, separate environments, stop URL key leaks (cf45ca0)
+- **yield:** handle a failed first-run seed instead of crashing (6b4817f)
+- **progress:** check dates, produce markets and manual tillage answers (330d01b)
+- **progress:** count a step as done only while its answer is saved (671f37b)
+- **market:** list only starch factories of the farmer's country (c79f0ee)
+
+### ♻️ Refactoring
+
+- **location:** simplify location lookup and permission handling (ce86978)
+
+### 📝 Documentation
+
+- make the pull request template more robust (0548007)
+- merge release PR template into the single pull request template (c7be912)
+- add default pull request template with problem section (62234a5)
+- **docs:** update onboarding decision and checklist in mitigation plan (b702e91)
+- note the tester build lacked the queued-compute fallback (52a1624)
+- record translations, CI check and fertilizer finding in mitigation plan (b86aac0)
+- record onboarding and legal page changes in mitigation plan (245656d)
+- record language-first fix in mitigation plan (c4385bd)
+- record guest access findings and fix in mitigation plan (592dc62)
+- note yield screen hardening in mitigation plan (9cdd47d)
+- record full step-progress coverage in mitigation plan (3c86def)
+- add mitigation plan for Nov 2026 tester feedback (969433d, 5bdcbb4)
+- **whatsnew:** update whats new for en-GB with recommendation support (9d5e83c, 8448622)
+- **fastlane:** update fastlane README with app_id placeholder (a077f96)
+- **promote:** add promote workflow review notes (e9b880c, 4c4cf54)
+
+### 🛠️ Build
+
+- **deps:**
+  - bump yasserstudio/gpc-action from 1.1.9 to 1.1.10 (6d1cdaa, eec6a60)
+  - bump softprops/action-gh-release from 3.0.4 to 3.0.5 (351e156)
+- **gradle:** harden release config, version codes and Sonar setup (ea22814)
+
+### Other changes
+
+- complete Kiswahili and Kinyarwanda strings and add a CI translation check (35aa03c)
+
+## [35.0.0] - 2026-12-02
+
+### ⚠️ BREAKING CHANGES
+
+- **github:** update build-number-action to version 3.0.0 — existing users can no longer manually get or increment build numbers via the 'Build number' workflow dispatch
+- **github:** update build-number API endpoints to v1 — Existing integrations or manual calls to the /api/v1/ endpoints will fail with 404 errors.; Existing integrations or services calling the old endpoints without /api/v1 will receive 404 errors
+
+### 🛠️ Build
+
+- **deps:** bump actions/cache from 4 to 6 (a461366)
+
+## [34.0.0] - 2026-11-30
+
+### ⚠️ BREAKING CHANGES
+
 - Next release (#602) — Users who relied on the default behavior to only update; Users who relied on the default behavior to only update
 - Next release (#601) — Users who relied on the default behavior to only update
 - **github:** overhaul release pipeline and build configuration (#599)
@@ -15,6 +92,303 @@ All notable changes to this project are documented in this file.
 - **github:** update build and publish workflows to use gpc-action and build-number-action — Users can no longer trigger production releases via the publish workflow; production is now reached only via promotion.
 - **fastlane:** update release notes on both beta and production tracks by default — Users who relied on the default behavior to only update the production track will now unintentionally update the beta track as well.
 - **publish:** authenticate the build-number bump with an API key — the publish workflow needs the FUELROD_API_KEY repository
+
+### ✨ Features
+
+- **fastlane:** update release notes on both beta and production tracks by default (cdc08da)
+- **fertilizer:** show whether the prices are subsidised in the price sheet (9d75ace)
+- **inbox:** pull to refresh with a spinner, a failure note and a 15 s timeout (90f851e)
+- **push:** open the inbox from notifications, refresh it, clean it on sign-out (c6a167c)
+- **push:** register the FCM token so messages reach one farmer or phone (b7473d6)
+- **update:** tell users an update is available and force it below the minimum (85ee767)
+- **advice:** show a specific message for known compute errors (d5380d6)
+- **inbox:** push notifications and a message inbox (8ec6643)
+- **advice:** add planting date and cultivar advice for Nigeria (c68f539)
+
+### 🐛 Bug fixes
+
+- **github:** fix artifact pattern in publish workflow (f563294)
+
+### ♻️ Refactoring
+
+- **github:**
+  - restructure release and build workflows into multi-stage jobs (02a1cd8)
+  - restructure unit test workflow into multi-stage jobs (95a58ca)
+- remove multidex dependency (44aedbe)
+- **notifications:** use suspendCancellableCoroutine for FCM topic tasks (135b235)
+
+### 📝 Documentation
+
+- **release:**
+  - update what's new notes for English and Swahili (04ec1e7)
+  - write English release notes for the push and inbox release (0065408)
+- add plan for restoring farmer credentials on new devices (b4a60ca)
+- **docs:** document the plan for multi-farmer support on a single device (36fb0fc)
+- Play Store screenshot capture, upload and release notes guide (dfc3840)
+
+### 🛠️ Build
+
+- update gradle build configuration (84e30c6)
+- **gradle:** add Google Maven Central mirror to plugin management (472f04f)
+- **deps:**
+  - bump gradle/actions from 4 to 6 (753f3ba, 0283a40)
+  - bump actions/create-github-app-token from 3.3.0 to 3.4.0 (305190e)
+  - bump actions/setup-java from 4 to 6 (9aa6f42)
+  - bump actions/upload-artifact from 4 to 7 (24d0bcd)
+  - bump actions/checkout from 4 to 7 (5ce37ce)
+  - bump actions/setup-java from 6.2.0 to 6.3.0 (36b7f35)
+  - bump actions/cache from 4.3.0 to 6.1.0 (524f2ab)
+  - bump android-actions/setup-android from 3.2.2 to 4.0.4 (3aa2ddc)
+- **test:** add screengrab and start WorkManager in the test runner (189ad9f)
+- **deps:** bump devops-infra/action-pull-request from 0.6.0 to 1.4.0 (914faf7)
+
+### Other changes
+
+- Next release (#604) (3809e57)
+- Next release (#602) (f152dd3)
+- Next release (#601) (d4644a4)
+- Next release (#594) (c8dea40)
+
+## [33.0.4] - 2026-11-25
+
+### ✨ Features
+
+- **recommendations:**
+  - show the server error body as formatted JSON in the technical details (454cb60)
+  - calm, specific error screen with technical details and tracking (2f351f1)
+
+### 🐛 Bug fixes
+
+- **recommendations:** recognise the API's outside_coverage answer (ae1b591)
+
+### 📝 Documentation
+
+- **release:** update the English what's-new notes for the error screen hotfix (08dca2f)
+
+## [33.0.3] - 2026-11-21
+
+### ✨ Features
+
+- **settings:** add settings screen string resources (da07fc0)
+- **location:** add location and field unit strings (480474d)
+- **strings_feedback:**
+  - add feedback and rating string resources (cdfbe2f)
+  - add Swahili (Tanzania) feedback strings (a57445f)
+  - add Kinyarwanda translations for feedback strings (fb8c785)
+- **strings_usecases:** add Swahili (Tanzania) translations for use cases (3cdb79e)
+- **strings_settings:**
+  - add Swahili (Tanzania) settings strings (1535a7b)
+  - add Kinyarwanda (rw-rRW) settings strings (20c1f3d)
+- **strings_onboarding:**
+  - add Swahili (Tanzania) onboarding strings (778aab2)
+  - add Kinyarwanda onboarding string resources (97d715d)
+- **strings_location_units:** add Swahili (Tanzania) location and unit strings (d03bfc5, c4a9090)
+- **i18n:** add Kinyarwanda (rw-RW) translations for use-case strings (fe25a74)
+- **ui:** offer the PDF reports on the result screen and in saved advice (6e3d1ca)
+- **network:** parse PDF report links and fetch fresh ones for saved advice (8a4a6da)
+- **legal:** serve privacy policy and terms from akilimo.org with an offline copy (fef9d9c)
+- **network:** stop reporting cancellations and expected network failures as errors (99222fc)
+- **network:** add DNS fallback, shared client and call hardening (37c4025)
+
+### 🐛 Bug fixes
+
+- **location:** Skip map when Mapbox token is missing (43f4062)
+- **dao:** add @Transaction to relation queries (a829029)
+
+### ♿ Accessibility
+
+- **strings:** Add content descriptions for list and grid view toggles (de62ec0)
+
+### 🗑️ Removed
+
+- **strings:** remove most Kinyarwanda translation strings (ea5b3db)
+
+### ♻️ Refactoring
+
+- **resources:** Move maize performance strings to usecases resources (c39adbc)
+- **network:** generate Moshi adapters for weather and geocode responses (573ddc2)
+
+### 📝 Documentation
+
+- **strings_usecases:** update strings_usecases header comment (b9061d6)
+- **strings_onboarding:** Update onboarding strings resource comment (b53056f)
+- Add CLAUDE.md referencing AGENTS.md (0f6d357)
+- **USER_GUIDE.md:** add section separator to USER_GUIDE.md (efd1bd9)
+- Hausa is not planned, so drop it from the language lists (f5ba65c)
+- **ui:** tick saved advice in the UI/UX checklist (6a6ce15)
+- drop the MapLibre migration plan (78ef61b)
+- update the architecture, user and developer guides, README and AGENTS.md (c995d69)
+- **prd:** bring the PRD in line with the app (da978ab)
+- trim the developer guide and PRD, remove the detekt plan snapshot (97f627e)
+- remove the finished Compose migration guide, package plan and old roadmap (6d5a40d)
+- **ui:** missing translations do not fail lint (c3e3e90)
+
+### 🛠️ Build
+
+- **lint:**
+  - update lint baseline to AGP 9.5.1 (fe01aa7)
+  - use AGP's default lint report path (85a8257)
+- **app:** report missing translations as lint warnings (bdd881e)
+- **dependencies:** Move desugar dependency to version catalog (e47d96e)
+- **gradle:** move to the new AGP DSL with built-in Kotlin (a958c2f)
+- **gradle:** clear deprecated and redundant build-script usage (c60c102)
+- **app:** enable resource shrinking in release builds (e479ba5)
+- **gradle:**
+  - Migrate Moshi codegen to KSP and tidy Gradle build (f2646ba)
+  - Upgrade Gradle, AGP, and KSP with compatibility flags (c801a61)
+- **app:** bump compile and target SDK to 37 and pin Sentry version (e0e254a)
+- **deps:**
+  - bump actions/checkout from 4.4.0 to 7.0.1 (521abcf)
+  - bump actions/setup-java from 4.9.1 to 6.2.0 (7e17a46)
+  - bump actions/upload-artifact from 4.6.2 to 7.0.2 (7761a3e)
+- **deps:**
+  - bump sonarsource/sonarqube-quality-gate-action (937e545)
+  - bump softprops/action-gh-release from 2.6.2 to 3.0.4 (a06ad80)
+
+## [33.0.2] - 2026-11-13
+
+### ✨ Features
+
+- **account:**
+  - swipe left to share a saved advice (f595038)
+  - swipe right to delete and multi-select on saved advice, with undo (5a5f9aa)
+  - long histories: incremental sync, paged and filterable list, delete all saved advice (fe4e1fd)
+  - sign in, create account, Google, consent, reset password and saved advice screens (19e4f5a)
+  - account API, encrypted session, saved advice in Room and the token on compute (8ae0b48)
+- **brand:**
+  - the reversed IITA and CGIAR logo for the dark theme, chosen from the app's own theme (4ed963a)
+  - About text and Nigeria link in Settings, logo alone on its own card at the bottom, credit line removed (4d9de49)
+  - AKILIMO powered by IITA, with the IITA and CGIAR logo on the home, account and About screens (210cce0)
+- **account:**
+  - the IITA and CGIAR logo for signed-in farmers, with colours taken from the full logo (07b6cb9)
+  - say plainly when signed in, with an IITA-coloured theme for signed-in farmers (b98bb3b)
+- **account:** remind me tomorrow or in a week on the start-up prompt, and Google on by default (a20794e)
+- **account:** offer sign in once after start-up, and sign out under Settings (fc59a7a)
+- **farm:** move location, field size and investment preference to a Your farm screen with its own hub card (8a275b3)
+- **location:** explain why the location is needed, say farm not cassava field, and show coverage as a chip (9d9c3ce)
+- **location:** open the manual map on the chosen country and skip the automatic GPS jump (0e39096)
+- **ui:** shared skeleton loading and a shared empty and error message (2db9181)
+- **hub:** show sync and offline status on the hub (1851b60)
+- **profile:** keep only about you, farm, field size and investment preference; add total weeding cost (fec3932)
+- **fertilizers:** show search and category filter only for lists over 10 items (602fe03)
+- **ui:**
+  - fertilizer search and category filter, app-wide text size and theme selector in Settings (1f861e6)
+  - grouped settings cards with icon tiles and tighter wizard bar buttons (ede488c)
+- **dates:** start the planting picker on today and show the allowed date window (093ef70)
+- **hub:** overlap the Recommendations card on the header edge with clear space under the logo (3093e09)
+- **legal:** full-screen legal wizard with a page header, exit confirmation on Back and larger text (c6c43a2)
+- **launch:** branded green launch screen with the white logo via the SplashScreen API (5038d66)
+- **nav:** add the home hub and a standalone profile screen, make onboarding first-run only (3d79aba)
+- **theme:** start in the light theme and let the user choose system or dark (8b0f182)
+- **ui:** dates screen cards and onboarding section cards (ee8bf7f)
+- **ui:**
+  - label-above form fields, grouped form cards and investment option cards (51b5580)
+  - raised selectable option cards and a segmented market choice (8436560)
+- **ui:** shorter home hero and raised advice cards (2cee73b)
+- **ui:**
+  - apply logo palette, tighter corners, quieter back arrow, progress summary and step cards (758e82f)
+  - add shared status chip, accent card, stat and progress summary, segmented tabs and sync banner (093b11c)
+- **recommendations:**
+  - hide the app bar on scroll and system bars in landscape for more reading space (1f71a5d)
+  - remember the landscape choice across visits (0e83faa)
+  - let the reader switch the advice screen to landscape (77b1a8f)
+- **recommendations:** make advice text readable with size control and adaptive layout (563ad76)
+- **sync:** pull down to refresh the fertilizer, cassava market and investment lists (89e4a14)
+- **prices:** store the fertilizer category and sync maize units (0f9b88b)
+- **onboarding:** country code picker on the phone number, any country (02ba87e)
+- **recommendations:** confirm before Back exits the app (0961705)
+- **onboarding:**
+  - no toolbar on first-run pages, a page header instead (4dc18fe)
+  - split first-run onboarding into steps (304a077)
+- **onboarding:**
+  - show the AKILIMO logo in the welcome header (f8f74fb)
+  - welcome message lives in the collapsing header (c118909)
+  - keep the page-1 title hidden behind the welcome banner (48b1ad2)
+- **onboarding:** collapsing top bar on the onboarding pages (94bb2cf)
+- **onboarding:** use the same pages when editing the profile (bf556da)
+- **location:** highlight the supported area and check the farm against it (abb6be2)
+- **ci:** remove the release and tag when the APK build fails (62c296d)
+
+### 🐛 Bug fixes
+
+- **auto-approve:** tell the action which pull request to approve (it runs after a workflow, not on a pull_request event) (21d928b)
+- **country:** clear all choices and completed steps when the country changes (8261c1e)
+- **dates:** offer only harvest dates 235 to 452 days after planting (8b12b19)
+- **hub:** centre the logo and stop the Recommendations card overlapping the header (fad7e94)
+- **launch:** build the splash head from the main logo and scale it to fill the splash circle (cfa9039)
+- **launch:** use the head-only AKILIMO mark on the launch screen so it is not clipped by the round mask (b146f77)
+- **ui:** equal-size segmented selector that handles wrapped labels (acce89b)
+- **recommendations:** return to portrait when landscape is switched off or the screen is left (9ea51c3)
+- **sync:** drop rows the API stops serving and survive renumbered starch factories (87fd810)
+- **prices:** stop parsing price limits and keep saved picks when pruning (b0e16b4)
+- **locale:** make "Override system language" work on all Android versions (76934ea)
+- **prices:** drop cached price options the API no longer serves (4e6987d)
+- **usecases:** consistent save flow, validation, states and accessibility (b4bbc59)
+- **onboarding:** show failing fields, keep farm size, defer country changes (182051e)
+- **settings:** tri-state theme, accessible rows, system bars and web pages (5426812)
+- **location:** recover from map, GPS and permission failures (1ae10b3)
+- **ui:** accessibility, contrast and IME fixes in shared components (35bd175)
+- **ci:** stop setup-android requesting the removed "tools" package (ca084e2)
+- **nav:** prevent blank screens, double pops and lost edits on rotation (7038e9a)
+
+### ♻️ Refactoring
+
+- **.github/workflows/auto-approve.yml:** Refactor PR author check in auto-approve workflow (32f9850)
+- **.github/workflows/unit-test.yml:** move branch trigger from push to pull_request (115c790)
+- **hub:** drop the welcome text from the hub header (12db136)
+- **drawables:** make ic_akilimo_head the black twin of ic_akilimo_head_white, same size and position (891711a)
+- **launch:** rename the splash drawable to ic_akilimo_head_white (485e415)
+- **recommendations:** keep the title above the text in every orientation and show the orientation switch icon (adfe838)
+- **recommendations:** move text size and landscape controls into the app bar (147941f)
+- **DataRefresher.kt:** Refactor timeout duration to use Kotlin time (441d4bf)
+- **prices:** prune stale options with a plain delete (1082d07)
+- **onboarding:** emoji flags in the country code picker (8ed6213)
+- **onboarding:** drop the duplicate top-bar back arrow (3723e18)
+
+### 📝 Documentation
+
+- **account:** the delete texts say the request may be kept without the farmer's name, for statistics (8a110da)
+- **theme:** AKILIMO is an IITA product and IITA is a CGIAR centre (924db42)
+- **ui:**
+  - record the deferred app-wide text size and the sync strip in the UI/UX checklist (f632a37)
+  - tick off completed backlog items in the UI/UX checklist (d469380)
+  - add a UI/UX checklist for building and reviewing screens (aa294ce)
+- **ui:** record where profile data is edited and tick the weeding total (95aced5)
+- bring AGENTS.md architecture, navigation, theme and database notes in line with the code (ee47fa4)
+
+### Other changes
+
+- **onboarding:** remove the logo from the welcome header (7cabd80)
+
+## [33.0.1] - 2026-11-13
+
+### ✨ Features
+
+- **workflow:** enable upload steps for beta and production releases (4664047)
+
+### 🐛 Bug fixes
+
+- **inputs:** stop silently dropping cost and price entries (9da4538)
+- **sync:** stop duplicate and cancelled syncs, retry transient failures (26a3842)
+- prevent silent loss of user selections and profile data (7543030)
+- **AndroidManifest.xml:** disable default PII sending in Sentry (04d4322)
+
+### ♻️ Refactoring
+
+- Disable AKILIMO API key for GeocodingService (a406764, 6b94723)
+- Add optional AKILIMO API key parameter to Retrofit client (1384da5)
+
+### Other changes
+
+- `feat(workflow): add concurrency group for publish workflow` (8bb2efe)
+- `refactor(viewmodel): remove Sentry logging for recommendation fetch errors` (7c5b93f)
+- `refactor(repos): rename parameter in saveAll method for clarity` (dc102bc)
+- `refactor(ui): replace clickable modifier with onClick in Card components` (d66761f)
+
+## [33.0.0] - 2026-07-25
+
+### ⚠️ BREAKING CHANGES
+
 - feat!(ci): redesign release workflow to trigger on PR merge instead of push — Trigger changes from `push` (with path-ignore) to
 - feat!(network): add required X-Api-Key authentication header — All API requests now include X-Api-Key header.
 - enhance release notes experience!: - Improved changelog parsing performance and conversion impact - Enhanced language support for Swahili (Kiswahili) and English (UK) - Added new advertising ID permission for seamless updates — - Changes in the Ollama API usage may affect existing workflows or integrations.
@@ -59,121 +433,18 @@ All notable changes to this project are documented in this file.
 
 ### ✨ Features
 
-- **fastlane:** update release notes on both beta and production tracks by default (cdc08da)
-- **fertilizer:** show whether the prices are subsidised in the price sheet (9d75ace)
-- **inbox:** pull to refresh with a spinner, a failure note and a 15 s timeout (90f851e)
-- **push:** open the inbox from notifications, refresh it, clean it on sign-out (c6a167c)
-- **push:** register the FCM token so messages reach one farmer or phone (b7473d6)
-- **update:** tell users an update is available and force it below the minimum (85ee767)
-- **recommendations:**
-  - show the server error body as formatted JSON in the technical details (454cb60)
-  - calm, specific error screen with technical details and tracking (2f351f1)
-- **advice:** show a specific message for known compute errors (d5380d6)
-- **inbox:** push notifications and a message inbox (8ec6643)
-- **advice:** add planting date and cultivar advice for Nigeria (c68f539)
-- **settings:** add settings screen string resources (da07fc0)
-- **location:**
-  - add location and field unit strings (480474d)
-  - explain why the location is needed, say farm not cassava field, and show coverage as a chip (9d9c3ce)
-  - add location helper utility (034d1cd)
-- **strings_feedback:**
-  - add feedback and rating string resources (cdfbe2f)
-  - add Swahili (Tanzania) feedback strings (a57445f)
-  - add Kinyarwanda translations for feedback strings (fb8c785)
-- **strings_usecases:** add Swahili (Tanzania) translations for use cases (3cdb79e)
-- **strings_settings:**
-  - add Swahili (Tanzania) settings strings (1535a7b)
-  - add Kinyarwanda (rw-rRW) settings strings (20c1f3d)
-- **strings_onboarding:**
-  - add Swahili (Tanzania) onboarding strings (778aab2)
-  - add Kinyarwanda onboarding string resources (97d715d)
-- **strings_location_units:** add Swahili (Tanzania) location and unit strings (d03bfc5, c4a9090)
-- **i18n:**
-  - add Kinyarwanda (rw-RW) translations for use-case strings (fe25a74)
-  - add recommendation language strings (b0182ea)
-- **ui:** offer the PDF reports on the result screen and in saved advice (6e3d1ca)
-- **network:** parse PDF report links and fetch fresh ones for saved advice (8a4a6da)
-- **legal:** serve privacy policy and terms from akilimo.org with an offline copy (fef9d9c)
-- **network:** stop reporting cancellations and expected network failures as errors (99222fc)
-- **network:** add DNS fallback, shared client and call hardening (37c4025)
-- **account:**
-  - swipe left to share a saved advice (f595038)
-  - swipe right to delete and multi-select on saved advice, with undo (5a5f9aa)
-  - long histories: incremental sync, paged and filterable list, delete all saved advice (fe4e1fd)
-  - sign in, create account, Google, consent, reset password and saved advice screens (19e4f5a)
-  - account API, encrypted session, saved advice in Room and the token on compute (8ae0b48)
-- **brand:**
-  - the reversed IITA and CGIAR logo for the dark theme, chosen from the app's own theme (4ed963a)
-  - About text and Nigeria link in Settings, logo alone on its own card at the bottom, credit line removed (4d9de49)
-  - AKILIMO powered by IITA, with the IITA and CGIAR logo on the home, account and About screens (210cce0)
-- **account:**
-  - the IITA and CGIAR logo for signed-in farmers, with colours taken from the full logo (07b6cb9)
-  - say plainly when signed in, with an IITA-coloured theme for signed-in farmers (b98bb3b)
-- **account:** remind me tomorrow or in a week on the start-up prompt, and Google on by default (a20794e)
-- **account:** offer sign in once after start-up, and sign out under Settings (fc59a7a)
-- **farm:** move location, field size and investment preference to a Your farm screen with its own hub card (8a275b3)
-- **location:** open the manual map on the chosen country and skip the automatic GPS jump (0e39096)
-- **ui:** shared skeleton loading and a shared empty and error message (2db9181)
-- **hub:** show sync and offline status on the hub (1851b60)
-- **profile:** keep only about you, farm, field size and investment preference; add total weeding cost (fec3932)
-- **fertilizers:** show search and category filter only for lists over 10 items (602fe03)
-- **ui:**
-  - fertilizer search and category filter, app-wide text size and theme selector in Settings (1f861e6)
-  - grouped settings cards with icon tiles and tighter wizard bar buttons (ede488c)
-  - add settings fab to home stepper (ba0434b)
-  - implement user settings activity (2da558b)
-  - register user settings activity (373d921)
-  - add strings for user settings screen (15a4412)
-  - add rating selector color states (d4a4c5a)
-  - update fertilizer screen layout with Material Components (281ea23)
-  - add swipe-to-refresh functionality in fertilizer activity layout (ed31902)
-  - add layout for fertilizer recommendation feature (fc38a9a)
-- **dates:** start the planting picker on today and show the allowed date window (093ef70)
-- **hub:** overlap the Recommendations card on the header edge with clear space under the logo (3093e09)
-- **legal:** full-screen legal wizard with a page header, exit confirmation on Back and larger text (c6c43a2)
-- **launch:** branded green launch screen with the white logo via the SplashScreen API (5038d66)
-- **nav:** add the home hub and a standalone profile screen, make onboarding first-run only (3d79aba)
-- **theme:** start in the light theme and let the user choose system or dark (8b0f182)
-- **ui:** dates screen cards and onboarding section cards (ee8bf7f)
-- **ui:**
-  - label-above form fields, grouped form cards and investment option cards (51b5580)
-  - raised selectable option cards and a segmented market choice (8436560)
-- **ui:** shorter home hero and raised advice cards (2cee73b)
-- **ui:**
-  - apply logo palette, tighter corners, quieter back arrow, progress summary and step cards (758e82f)
-  - add shared status chip, accent card, stat and progress summary, segmented tabs and sync banner (093b11c)
-- **recommendations:**
-  - hide the app bar on scroll and system bars in landscape for more reading space (1f71a5d)
-  - remember the landscape choice across visits (0e83faa)
-  - let the reader switch the advice screen to landscape (77b1a8f)
-- **recommendations:** make advice text readable with size control and adaptive layout (563ad76)
-- **sync:** pull down to refresh the fertilizer, cassava market and investment lists (89e4a14)
-- **prices:** store the fertilizer category and sync maize units (0f9b88b)
-- **onboarding:** country code picker on the phone number, any country (02ba87e)
-- **recommendations:** confirm before Back exits the app (0961705)
-- **onboarding:**
-  - no toolbar on first-run pages, a page header instead (4dc18fe)
-  - split first-run onboarding into steps (304a077)
-- **onboarding:**
-  - show the AKILIMO logo in the welcome header (f8f74fb)
-  - welcome message lives in the collapsing header (c118909)
-  - keep the page-1 title hidden behind the welcome banner (48b1ad2)
-- **onboarding:** collapsing top bar on the onboarding pages (94bb2cf)
-- **onboarding:** use the same pages when editing the profile (bf556da)
-- **location:** highlight the supported area and check the farm against it (abb6be2)
-- **ci:**
-  - remove the release and tag when the APK build fails (62c296d)
-  - add step to generate and copy release notes in Android workflow (2a18e54)
-- **workflow:** enable upload steps for beta and production releases (4664047)
 - **workflow:** add telegram message ID input for notifications (6b30de9)
 - **build:** add WEATHER_API_KEY to BuildConfig (5207675)
 - **network:** integrate Sentry for error tracking in NetworkUtils (ce757e4)
 - **ci:** add Play Store upload webhook notifications (5da755f)
-- **ci:** add build and lint CI workflow (18dd308)
+- **ci:**
+  - add build and lint CI workflow (18dd308)
+  - add step to generate and copy release notes in Android workflow (2a18e54)
 - **dto:** add cis and cim availability flags (e1b196f)
 - **onboarding:**
   - add recommendation language preference (c748320)
   - add recommendation language field (bb914b9)
+- **i18n:** add recommendation language strings (b0182ea)
 - **db:**
   - add recommendation language preference to user entity (8600b85)
   - add recommendation_language column to akilimo_users table (38903e1)
@@ -199,6 +470,7 @@ All notable changes to this project are documented in this file.
 - **ai-commit:** remove unnecessary commit message generator (fe91972)
 - **ui:**
   - implement dynamic language switching (145dab4)
+  - implement user settings activity (2da558b)
   - implement language selection restart prompt (064ea67)
   - implement price selection bottom sheets (141c975)
   - implement recommendation feedback flow (f621d3b)
@@ -219,13 +491,19 @@ All notable changes to this project are documented in this file.
 - **ui:** network banner visible in all activities (ccdf91b)
 - **theme:** rebrand to AKILIMO/IITA identity with modern Material3 palette (b429a74)
 - **ui:** sync user preferences with profile data (be8d8ca)
+- **ui:**
+  - add settings fab to home stepper (ba0434b)
+  - register user settings activity (373d921)
+  - add strings for user settings screen (15a4412)
 - **database:**
   - add user preferences entity (04a800f)
   - implement user preferences persistence (f09d0fd)
 - **ui:** add price selection bottom sheet (7ccc52d)
 - **build:** add firebase analytics and crashlytics (cf22274)
 - **analytics:** integrate firebase analytics (1658b18)
-- **ui:** improve recommendation card visual design (#416) (4009780)
+- **ui:**
+  - improve recommendation card visual design (#416) (4009780)
+  - add layout for fertilizer recommendation feature (fc38a9a)
 - **network:**
   - enrich recommendation feedback data (3dd6064)
   - add fields to recommendation feedback (3bc3b83)
@@ -234,6 +512,7 @@ All notable changes to this project are documented in this file.
 - **ui:**
   - add nps rating to feedback sheet (33f6c4b)
   - add user feedback and NPS strings (f6f27a1)
+- **ui:** add rating selector color states (d4a4c5a)
 - **deps:** migrate to mapbox v11 and modernize location handling (0df03de, deb162c)
 - **network:**
   - add weather and geocode response models (ce02969)
@@ -244,6 +523,7 @@ All notable changes to this project are documented in this file.
 - **permissions:**
   - add permission helper class (f92e54d)
   - add POST_NOTIFICATIONS permission (4c9f698)
+- **location:** add location helper utility (034d1cd)
 - **deps:** integrate swipe-to-refresh and location services (8a182f0)
 - **res:** add location pin icon (a21e01a)
 - **deps:** update mapbox sdk and add new dependencies (e2cc460)
@@ -359,6 +639,10 @@ All notable changes to this project are documented in this file.
 - **activities:** add BaseFertilizersActivity for fertilizers management (59b7b33)
 - **service:** enhance AkilimoService methods with suspend support (1d4da39)
 - **dao:** add bulk insert functionality to AdviceStatusDao (4767de6)
+- **ui:**
+  - update fertilizer screen layout with Material Components (281ea23)
+  - add swipe-to-refresh functionality in fertilizer activity layout (ed31902)
+  - enhance bottom button layout with Material Design components (0fcaa6e)
 - **build:** update dependencies to latest versions (f19b238)
 - **styles:** migrate styles to MaterialComponents (24b000a)
 - **ui:** add transparent color to resources (dfefc22)
@@ -394,7 +678,6 @@ All notable changes to this project are documented in this file.
 - **UI:**
   - enhance layout and user experience in `activity_dst_recomendation.xml` (7f05379)
   - Enhance DstRecommendationActivity layout (6b51894)
-  - enhance bottom button layout with Material Design components (0fcaa6e)
 - **DstRecommendationActivity:**
   - improve error handling and display (c6a5540)
   - display single recommendation text (0bece0f)
@@ -672,34 +955,6 @@ All notable changes to this project are documented in this file.
 
 ### 🐛 Bug fixes
 
-- **recommendations:** recognise the API's outside_coverage answer (ae1b591)
-- **location:** Skip map when Mapbox token is missing (43f4062)
-- **dao:** add @Transaction to relation queries (a829029)
-- **auto-approve:** tell the action which pull request to approve (it runs after a workflow, not on a pull_request event) (21d928b)
-- **country:** clear all choices and completed steps when the country changes (8261c1e)
-- **dates:** offer only harvest dates 235 to 452 days after planting (8b12b19)
-- **hub:** centre the logo and stop the Recommendations card overlapping the header (fad7e94)
-- **launch:** build the splash head from the main logo and scale it to fill the splash circle (cfa9039)
-- **launch:** use the head-only AKILIMO mark on the launch screen so it is not clipped by the round mask (b146f77)
-- **ui:** equal-size segmented selector that handles wrapped labels (acce89b)
-- **recommendations:** return to portrait when landscape is switched off or the screen is left (9ea51c3)
-- **sync:** drop rows the API stops serving and survive renumbered starch factories (87fd810)
-- **prices:** stop parsing price limits and keep saved picks when pruning (b0e16b4)
-- **locale:**
-  - make "Override system language" work on all Android versions (76934ea)
-  - persist language selection using full BCP-47 tags (MUN-16) (80ee7d8)
-- **prices:** drop cached price options the API no longer serves (4e6987d)
-- **usecases:** consistent save flow, validation, states and accessibility (b4bbc59)
-- **onboarding:** show failing fields, keep farm size, defer country changes (182051e)
-- **settings:** tri-state theme, accessible rows, system bars and web pages (5426812)
-- **location:** recover from map, GPS and permission failures (1ae10b3)
-- **ui:** accessibility, contrast and IME fixes in shared components (35bd175)
-- **ci:** stop setup-android requesting the removed "tools" package (ca084e2)
-- **nav:** prevent blank screens, double pops and lost edits on rotation (7038e9a)
-- **inputs:** stop silently dropping cost and price entries (9da4538)
-- **sync:** stop duplicate and cancelled syncs, retry transient failures (26a3842)
-- prevent silent loss of user selections and profile data (7543030)
-- **AndroidManifest.xml:** disable default PII sending in Sentry (04d4322)
 - use Locale.ROOT in String.format for locale-independent output (2b46ade)
 - correct lint xmlOutput path in build configuration (47f53da)
 - add missing Kinyarwanda translation for recommendation language label (7576d78)
@@ -761,6 +1016,7 @@ All notable changes to this project are documented in this file.
   - resolve hardcoded colors breaking dark mode in layouts and drawables (f8011b9)
   - apply dark mode preference on app start (8200f01)
 - **workmanager:** implement Configuration.Provider for on-demand initialization (f087a6c)
+- **locale:** persist language selection using full BCP-47 tags (MUN-16) (80ee7d8)
 - **fragment:** use singleton pattern for session manager (8c71526)
 - **ui:** pre-select price in bottom sheet (0cf1771)
 - **activity:** handle feedback submission on background thread (1f499dd)
@@ -848,37 +1104,15 @@ All notable changes to this project are documented in this file.
 
 ### ♿ Accessibility
 
-- **strings:** Add content descriptions for list and grid view toggles (de62ec0)
 - **layout:** replace LinearProgressIndicator with ProgressBar (abbae34)
 
 ### 🗑️ Removed
 
-- **strings:** remove most Kinyarwanda translation strings (ea5b3db)
 - **AndroidManifest:** remove FertilizerRecommendationActivity entry (546d7e9)
 - **fertilizer-recommendation:** remove FertilizerRecommendationActivity and related resources (df30703)
 
 ### ♻️ Refactoring
 
-- **github:**
-  - restructure release and build workflows into multi-stage jobs (02a1cd8)
-  - restructure unit test workflow into multi-stage jobs (95a58ca)
-- remove multidex dependency (44aedbe)
-- **notifications:** use suspendCancellableCoroutine for FCM topic tasks (135b235)
-- **resources:** Move maize performance strings to usecases resources (c39adbc)
-- **network:** generate Moshi adapters for weather and geocode responses (573ddc2)
-- **.github/workflows/auto-approve.yml:** Refactor PR author check in auto-approve workflow (32f9850)
-- **.github/workflows/unit-test.yml:** move branch trigger from push to pull_request (115c790)
-- **hub:** drop the welcome text from the hub header (12db136)
-- **drawables:** make ic_akilimo_head the black twin of ic_akilimo_head_white, same size and position (891711a)
-- **launch:** rename the splash drawable to ic_akilimo_head_white (485e415)
-- **recommendations:** keep the title above the text in every orientation and show the orientation switch icon (adfe838)
-- **recommendations:** move text size and landscape controls into the app bar (147941f)
-- **DataRefresher.kt:** Refactor timeout duration to use Kotlin time (441d4bf)
-- **prices:** prune stale options with a plain delete (1082d07)
-- **onboarding:** emoji flags in the country code picker (8ed6213)
-- **onboarding:** drop the duplicate top-bar back arrow (3723e18)
-- Disable AKILIMO API key for GeocodingService (a406764, 6b94723)
-- Add optional AKILIMO API key parameter to Retrofit client (1384da5)
 - **network:** remove redundant private modifier in NetworkMonitor constructor (65674ba)
 - remove unused imports in GeocodingService (d325300, 8f268ed)
 - migrate to Play Services Priority API and add timeout handling (cd64e98)
@@ -1280,36 +1514,10 @@ All notable changes to this project are documented in this file.
 
 ### 📝 Documentation
 
-- **release:**
-  - update the English what's-new notes for the error screen hotfix (04ec1e7, 08dca2f, 310ec76)
-  - write English release notes for the push and inbox release (0065408)
-- add plan for restoring farmer credentials on new devices (b4a60ca)
-- **docs:** document the plan for multi-farmer support on a single device (36fb0fc)
-- Play Store screenshot capture, upload and release notes guide (dfc3840)
-- **strings_usecases:** update strings_usecases header comment (b9061d6)
-- **strings_onboarding:** Update onboarding strings resource comment (b53056f)
-- Add CLAUDE.md referencing AGENTS.md (0f6d357)
-- **USER_GUIDE.md:** add section separator to USER_GUIDE.md (efd1bd9)
-- Hausa is not planned, so drop it from the language lists (f5ba65c)
-- **ui:**
-  - tick saved advice in the UI/UX checklist (6a6ce15)
-  - record the deferred app-wide text size and the sync strip in the UI/UX checklist (f632a37)
-  - tick off completed backlog items in the UI/UX checklist (d469380)
-  - add a UI/UX checklist for building and reviewing screens (aa294ce)
-- drop the MapLibre migration plan (78ef61b)
-- update the architecture, user and developer guides, README and AGENTS.md (c995d69, 7b9b0bd, 81fb828)
-- **prd:** bring the PRD in line with the app (da978ab)
-- trim the developer guide and PRD, remove the detekt plan snapshot (97f627e)
-- remove the finished Compose migration guide, package plan and old roadmap (6d5a40d)
-- **ui:** missing translations do not fail lint (c3e3e90)
-- **account:** the delete texts say the request may be kept without the farmer's name, for statistics (8a110da)
-- **theme:** AKILIMO is an IITA product and IITA is a CGIAR centre (924db42)
-- **ui:** record where profile data is edited and tick the weeding total (95aced5)
-- bring AGENTS.md architecture, navigation, theme and database notes in line with the code (ee47fa4)
 - update whatsnew content with generic release notes (84b0990)
 - add detekt remediation plan (f01ac68)
 - add Mapbox to MapLibre migration guide (91e8fe8)
-- update ci status badges in readme (222e823)
+- update ci status badges in readme (222e823, 81fb828)
 - create package structure improvement plan (baa2eca)
 - update architecture and development guides (69ec92f)
 - remove architecture cleanup and audit plans (74fe003)
@@ -1327,12 +1535,14 @@ All notable changes to this project are documented in this file.
 - mark MUN-16 and WorkManager fixes as done; surface next task (9f4da47)
 - add PRD, roadmap, user guide and expand architecture/development docs (7525d33)
 - add usage guide for scripts README (3c0b396)
+- overhaul README and add developer architecture guides (7b9b0bd)
 - add technical codebase evaluation and architecture guide (b2ad768)
 - update readme formatting and add tools (34c641e)
 - enhance release notes experience!: - Improved changelog parsing performance and conversion impact - Enhanced language support for Swahili (Kiswahili) and English (UK) - Added new advertising ID permission for seamless updates (9aff05c)
 - Update release notes generator to use Ollama API - Update changelog parsing and generation logic to work with new Ollama API - Remove legacy LLM API usage - Improve performance and conversion impact for Play Store release notes - Enhance language support for Swahili (Kiswahili) and English (UK) (b185198)
 - **i18n:** Update "What's New" release notes (591523e, d365b13)
 - update what's new for release (819ab23)
+- **release:** Add Swahili "What's New" notes (310ec76)
 - Update and reformat changelog (696f7b3)
 - **TillageOperationFragment:** remove obsolete comment (17538cb)
 - **dialog:** update exact fertilizer price hint text (86389b9)
@@ -1355,38 +1565,6 @@ All notable changes to this project are documented in this file.
 
 ### 🛠️ Build
 
-- update gradle build configuration (84e30c6)
-- **gradle:** add Google Maven Central mirror to plugin management (472f04f)
-- **deps:**
-  - bump gradle/actions from 4 to 6 (753f3ba, 0283a40)
-  - bump actions/create-github-app-token from 3.3.0 to 3.4.0 (305190e)
-  - bump actions/setup-java from 4 to 6 (9aa6f42)
-  - bump actions/upload-artifact from 4 to 7 (24d0bcd)
-  - bump actions/checkout from 4 to 7 (5ce37ce)
-  - bump actions/setup-java from 6.2.0 to 6.3.0 (36b7f35)
-  - bump actions/cache from 4.3.0 to 6.1.0 (524f2ab)
-  - bump android-actions/setup-android from 3.2.2 to 4.0.4 (3aa2ddc)
-  - bump actions/checkout from 4.4.0 to 7.0.1 (521abcf)
-  - bump actions/setup-java from 4.9.1 to 6.2.0 (7e17a46)
-  - bump actions/upload-artifact from 4.6.2 to 7.0.2 (7761a3e)
-  - bump actions/download-artifact in /.github/workflows (503d074)
-- **test:** add screengrab and start WorkManager in the test runner (189ad9f)
-- **lint:**
-  - update lint baseline to AGP 9.5.1 (fe01aa7)
-  - use AGP's default lint report path (85a8257)
-- **app:** report missing translations as lint warnings (bdd881e)
-- **dependencies:** Move desugar dependency to version catalog (e47d96e)
-- **gradle:** move to the new AGP DSL with built-in Kotlin (a958c2f)
-- **gradle:** clear deprecated and redundant build-script usage (c60c102)
-- **app:** enable resource shrinking in release builds (e479ba5)
-- **gradle:**
-  - Migrate Moshi codegen to KSP and tidy Gradle build (f2646ba)
-  - Upgrade Gradle, AGP, and KSP with compatibility flags (c801a61)
-- **app:** bump compile and target SDK to 37 and pin Sentry version (e0e254a)
-- **deps:**
-  - bump devops-infra/action-pull-request from 0.6.0 to 1.4.0 (914faf7)
-  - bump sonarsource/sonarqube-quality-gate-action (937e545)
-  - bump softprops/action-gh-release from 2.6.2 to 3.0.4 (a06ad80)
 - switched to specific version added masgeek to allow list (898f77a)
 - added parallel tooling flag (541963a)
 - configure detekt with custom ruleset and XML report output (74e6a9b)
@@ -1402,6 +1580,7 @@ All notable changes to this project are documented in this file.
 - refactor Gradle configuration and update dependencies (fc8cdf6)
 - update branch syntax in next release workflow (fa8d97f)
 - **deps:** bump cross-spawn from 6.0.5 to 6.0.6 (76372a7)
+- **deps:** bump actions/download-artifact in /.github/workflows (503d074)
 - updated jvm toolchains (c8effcf)
 - updated gradle config (c83318e)
 - updated to JDK 21 (2459335)
@@ -1433,15 +1612,6 @@ All notable changes to this project are documented in this file.
 
 ### Other changes
 
-- Next release (#604) (3809e57)
-- Next release (#602) (f152dd3)
-- Next release (#601) (d4644a4)
-- Next release (#594) (c8dea40)
-- **onboarding:** remove the logo from the welcome header (7cabd80)
-- `feat(workflow): add concurrency group for publish workflow` (8bb2efe)
-- `refactor(viewmodel): remove Sentry logging for recommendation fetch errors` (7c5b93f)
-- `refactor(repos): rename parameter in saveAll method for clarity` (dc102bc)
-- `refactor(ui): replace clickable modifier with onClick in Card components` (d66761f)
 - 🔧chore(workflow): update TODO label in todo-check workflow (05c33ea)
 - 🔧chore(workflow): enhance auto-approve workflow for better PR handling (e28e399)
 - 🔧chore(workflow): refactor GitHub release workflow for improved concurrency (7073025)
