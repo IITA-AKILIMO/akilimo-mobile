@@ -149,7 +149,10 @@ class StepStatusResolverTest {
         val task = EnumAdviceTask.MANUAL_TILLAGE_COST
         coEvery { costsRepo.getCostForUser(1) } returns FieldOperationCost(userId = 1)
         coEvery { practiceRepo.getPracticeForUser(1) } returns
-            CurrentPractice(userId = 1, performPloughing = false, performRidging = false)
+            CurrentPractice(
+                userId = 1, performPloughing = true, ploughingMethod = "TRACTOR",
+                performRidging = true, ridgingMethod = "TRACTOR"
+            )
 
         assertEquals(EnumStepStatus.COMPLETED, statusOf(task, mapOf(completed(task))))
     }
