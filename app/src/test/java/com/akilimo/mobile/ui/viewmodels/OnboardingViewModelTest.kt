@@ -22,6 +22,8 @@ import com.akilimo.mobile.ui.screens.onboarding.OnboardingSection
 import com.akilimo.mobile.ui.screens.onboarding.OnboardingStep
 import com.akilimo.mobile.utils.PhoneCountry
 import com.akilimo.mobile.utils.PhoneNumberHelper
+import com.akilimo.mobile.network.LocationHelper
+import com.akilimo.mobile.network.LocationProblem
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -55,6 +57,7 @@ class OnboardingViewModelTest {
     private val currentPracticeRepo: CurrentPracticeRepo = mockk(relaxed = true)
     private val adviceCompletionRepo: AdviceCompletionRepo = mockk(relaxed = true)
     private val coverageRepo: CoverageRepo = mockk(relaxed = true)
+    private val locationHelper: LocationHelper = mockk()
     private val context: android.content.Context = mockk(relaxed = true)
 
     @Before
@@ -75,7 +78,7 @@ class OnboardingViewModelTest {
     private fun buildViewModel() = OnboardingViewModel(
         userRepo, prefsRepo, appSettings,
         selectionResetter, currentPracticeRepo, adviceCompletionRepo, coverageRepo,
-        phoneNumbers, pushTopicSync, pushDeviceSync, context,
+        phoneNumbers, pushTopicSync, pushDeviceSync, locationHelper, context,
     )
 
     /**
@@ -109,6 +112,46 @@ class OnboardingViewModelTest {
     }
 
     // ── supported area (coverage) ─────────────────────────────────────────────
+
+    @Test
+    fun `locating the farm places it from the phone's position`() = runTest {
+        coEvery { userRepo.getUser("user1") } returns AkilimoUser(userName = "user1", enumCountry = EnumCountry.NG)
+        coEvery { prefsRepo.getOrDefault() } returns UserPreferences()
+        val fix = mockk<android.location.Location> {
+            every { latitude } returns 6.5
+            every { longitude } returns 3.4
+        }
+        coEvery { locationHelper.getCurrentLocation() } returns LocationHelper.LocationResult.Success(fix)
+
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(OnboardingViewModel.Event.LocateRequested)
+        advanceUntilIdle()
+
+        assertEquals(6.5, viewModel.state.value.latitude, 0.0)
+        assertEquals(3.4, viewModel.state.value.longitude, 0.0)
+        assertFalse(viewModel.state.value.isLocating)
+        assertNull(viewModel.state.value.locationProblem)
+    }
+
+    @Test
+    fun `a failed or refused lookup is surfaced and cleared by the next position`() = runTest {
+        coEvery { userRepo.getUser("user1") } returns AkilimoUser(userName = "user1", enumCountry = EnumCountry.NG)
+        coEvery { prefsRepo.getOrDefault() } returns UserPreferences()
+        coEvery { locationHelper.getCurrentLocation() } returns LocationHelper.LocationResult.LocationDisabled
+
+        val viewModel = buildViewModel()
+        advanceUntilIdle()
+        viewModel.onEvent(OnboardingViewModel.Event.LocateRequested)
+        advanceUntilIdle()
+        assertEquals(LocationProblem.DISABLED, viewModel.state.value.locationProblem)
+
+        viewModel.onEvent(OnboardingViewModel.Event.LocationPermissionDenied)
+        assertEquals(LocationProblem.PERMISSION_DENIED, viewModel.state.value.locationProblem)
+
+        viewModel.onEvent(OnboardingViewModel.Event.LocationUpdated(6.5, 3.4, 12.0))
+        assertNull(viewModel.state.value.locationProblem)
+    }
 
     @Test
     fun `location outside the supported area is flagged and blocks submit`() = runTest {
